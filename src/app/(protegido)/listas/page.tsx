@@ -3,8 +3,10 @@
 import { AvatarLetra } from "@/components/ui/avatar-letra";
 import { Botao } from "@/components/ui/botao";
 import { Dialogo } from "@/components/ui/dialogo";
+import { Lista } from "@/components/ui/lista";
 import { useContagemItensLista } from "@/hooks/use-contagem-itens-lista";
 import { useTiposLista } from "@/hooks/use-tipos-lista";
+import type { TipoLista } from "@/types/banco-local";
 import { useSession } from "next-auth/react";
 import Link from "next/link";
 import { useState } from "react";
@@ -40,11 +42,6 @@ function ConteudoListas({ usuarioId }: { usuarioId: string }) {
   } | null>(null);
   const [excluindo, definirExcluindo] = useState(false);
 
-  // Ordenação alfabética, ignorando acentos e maiúsculas.
-  const ordenadas = [...tiposLista].sort((a, b) =>
-    a.nome.localeCompare(b.nome, "pt-BR", { sensitivity: "base" }),
-  );
-
   async function confirmarExclusao() {
     if (!listaParaExcluir) return;
     definirExcluindo(true);
@@ -62,7 +59,7 @@ function ConteudoListas({ usuarioId }: { usuarioId: string }) {
         <div className="flex flex-col gap-0.5">
           <h1 className="text-foreground text-lg font-semibold">Minhas Listas</h1>
           <p className="text-muted-foreground text-xs">
-            {carregando ? "Carregando..." : `${ordenadas.length} lista(s) cadastrada(s)`}
+            {carregando ? "Carregando..." : `${tiposLista.length} lista(s) cadastrada(s)`}
           </p>
         </div>
         <Link href="/listas/nova">
@@ -76,23 +73,25 @@ function ConteudoListas({ usuarioId }: { usuarioId: string }) {
         </p>
       )}
 
-      {!carregando && !erro && ordenadas.length === 0 && (
-        <div className="border-border flex flex-col items-center gap-2 rounded-lg border border-dashed p-8 text-center">
-          <p className="text-foreground text-sm font-medium">Nenhuma lista criada</p>
-          <p className="text-muted-foreground text-xs">
-            Toque em Nova para criar sua primeira lista.
-          </p>
-        </div>
-      )}
-
-      <ul className="flex flex-col gap-2">
-        {ordenadas.map((lista) => {
+      <Lista<TipoLista>
+        itens={tiposLista}
+        chaveTexto={(lista) => lista.nome}
+        ordenacao="alfabetica"
+        vazio={
+          carregando || erro ? null : (
+            <div className="border-border flex flex-col items-center gap-2 rounded-lg border border-dashed p-8 text-center">
+              <p className="text-foreground text-sm font-medium">Nenhuma lista criada</p>
+              <p className="text-muted-foreground text-xs">
+                Toque em Nova para criar sua primeira lista.
+              </p>
+            </div>
+          )
+        }
+        classNameItem="border-border bg-card hover:bg-accent/40 relative flex items-center gap-1 rounded-lg border p-3 transition-colors"
+        renderizarItem={(lista) => {
           const quantidade = contagens[lista.id] ?? 0;
           return (
-            <li
-              key={lista.id}
-              className="border-border bg-card hover:bg-accent/40 relative flex items-center gap-1 rounded-lg border p-3 transition-colors"
-            >
+            <>
               <AvatarLetra nome={lista.nome} cor={lista.cor ?? "verde"} />
 
               <div className="min-w-0 flex-1">
@@ -131,10 +130,10 @@ function ConteudoListas({ usuarioId }: { usuarioId: string }) {
               >
                 <IconeLixeira />
               </Botao>
-            </li>
+            </>
           );
-        })}
-      </ul>
+        }}
+      />
 
       <Dialogo
         aberto={listaParaExcluir !== null}
