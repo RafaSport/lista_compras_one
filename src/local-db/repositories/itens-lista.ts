@@ -98,3 +98,20 @@ export async function atualizarItemLista(
 export async function excluirItemLista(banco: BancoLocal, entrada: Identificador): Promise<void> {
   await banco.itens_lista.delete(entrada.id);
 }
+
+/** Conta itens padrão por tipo de lista, ignorando produtos inativos. */
+export async function contarItensListaPorTipo(
+  banco: BancoLocal,
+): Promise<Record<string, number>> {
+  const [itens, produtos] = await Promise.all([
+    banco.itens_lista.toArray(),
+    banco.produtos.toArray(),
+  ]);
+  const produtosAtivos = new Set(produtos.filter((p) => p.ativo).map((p) => p.id));
+  const contagem: Record<string, number> = {};
+  for (const item of itens) {
+    if (!produtosAtivos.has(item.produto_id)) continue;
+    contagem[item.tipo_lista_id] = (contagem[item.tipo_lista_id] ?? 0) + 1;
+  }
+  return contagem;
+}

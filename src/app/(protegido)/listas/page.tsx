@@ -3,13 +3,14 @@
 import { AvatarLetra } from "@/components/ui/avatar-letra";
 import { Botao } from "@/components/ui/botao";
 import { Dialogo } from "@/components/ui/dialogo";
+import { useContagemItensLista } from "@/hooks/use-contagem-itens-lista";
 import { useTiposLista } from "@/hooks/use-tipos-lista";
 import { useSession } from "next-auth/react";
 import Link from "next/link";
 import { useState } from "react";
 
 // Tela de listas criadas (tipos de lista).
-// Ordena alfabeticamente e mostra a cor escolhida em cada card.
+// Ordena alfabeticamente, mostra a cor, a data de criação e a quantidade de itens.
 export default function PaginaListas() {
   const { data: sessao, status } = useSession();
   const usuarioId = sessao?.user?.id ?? "";
@@ -31,6 +32,8 @@ export default function PaginaListas() {
 
 function ConteudoListas({ usuarioId }: { usuarioId: string }) {
   const { dados: tiposLista, carregando, erro, excluir } = useTiposLista(usuarioId);
+  const { dados: contagens, carregando: carregandoContagem } = useContagemItensLista(usuarioId);
+
   const [listaParaExcluir, definirListaParaExcluir] = useState<{
     id: string;
     nome: string;
@@ -83,39 +86,54 @@ function ConteudoListas({ usuarioId }: { usuarioId: string }) {
       )}
 
       <ul className="flex flex-col gap-2">
-        {ordenadas.map((lista) => (
-          <li
-            key={lista.id}
-            className="border-border bg-card flex items-center gap-1 rounded-lg border p-3"
-          >
-            <AvatarLetra nome={lista.nome} cor={lista.cor ?? "verde"} />
-
-            <Link href={`/listas/${lista.id}`} className="min-w-0 flex-1">
-              <p className="text-card-foreground truncate text-sm font-medium">{lista.nome}</p>
-              <p className="text-muted-foreground text-xs">
-                Criada em {new Date(lista.criado_em).toLocaleDateString("pt-BR")}
-              </p>
-            </Link>
-
-            {/* Ações: editar e excluir. Alvo de toque de 44px. */}
-            <Link
-              href={`/listas/nova?id=${lista.id}`}
-              aria-label={`Editar ${lista.nome}`}
-              className="text-muted-foreground hover:text-foreground flex size-11 items-center justify-center rounded-md"
+        {ordenadas.map((lista) => {
+          const quantidade = contagens[lista.id] ?? 0;
+          return (
+            <li
+              key={lista.id}
+              className="border-border bg-card hover:bg-accent/40 relative flex items-center gap-1 rounded-lg border p-3 transition-colors"
             >
-              <IconeLapis />
-            </Link>
+              <AvatarLetra nome={lista.nome} cor={lista.cor ?? "verde"} />
 
-            <Botao
-              variante="fantasma"
-              onClick={() => definirListaParaExcluir({ id: lista.id, nome: lista.nome })}
-              aria-label={`Excluir ${lista.nome}`}
-              className="text-muted-foreground hover:text-destructive size-11 p-0"
-            >
-              <IconeLixeira />
-            </Botao>
-          </li>
-        ))}
+              <div className="min-w-0 flex-1">
+                <p className="text-card-foreground truncate text-sm font-medium">{lista.nome}</p>
+                <p className="text-muted-foreground text-xs">
+                  Criada em {new Date(lista.criado_em).toLocaleDateString("pt-BR")}
+                </p>
+                {!carregandoContagem && (
+                  <p className="text-muted-foreground text-xs">
+                    {quantidade} {quantidade === 1 ? "item" : "itens"}
+                  </p>
+                )}
+              </div>
+
+              {/* Link esticado: toda a área do cartão abre a lista.
+                  Os botões de ação vêm depois no DOM e ficam por cima. */}
+              <Link
+                href={`/listas/${lista.id}`}
+                aria-label={`Abrir lista ${lista.nome}`}
+                className="absolute inset-0 rounded-lg"
+              />
+
+              <Link
+                href={`/listas/nova?id=${lista.id}`}
+                aria-label={`Editar ${lista.nome}`}
+                className="text-muted-foreground hover:text-foreground relative z-10 flex size-11 items-center justify-center rounded-md"
+              >
+                <IconeLapis />
+              </Link>
+
+              <Botao
+                variante="fantasma"
+                onClick={() => definirListaParaExcluir({ id: lista.id, nome: lista.nome })}
+                aria-label={`Excluir ${lista.nome}`}
+                className="text-muted-foreground hover:text-destructive relative z-10 size-11 p-0"
+              >
+                <IconeLixeira />
+              </Botao>
+            </li>
+          );
+        })}
       </ul>
 
       <Dialogo
