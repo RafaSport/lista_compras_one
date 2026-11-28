@@ -4,6 +4,7 @@ import { Campo } from "@/components/forms/campo";
 import { Formulario } from "@/components/forms/formulario";
 import { Seletor } from "@/components/forms/seletor";
 import { Erro, Esqueleto } from "@/components/states";
+import { AvisoCentral, type Aviso } from "@/components/ui/aviso-central";
 import { Botao } from "@/components/ui/botao";
 import { Dialogo } from "@/components/ui/dialogo";
 import { normalizarNomeProduto, tipoMedidaDaUnidade } from "@/domain/tipo-medida-da-unidade";
@@ -18,8 +19,6 @@ import { useState } from "react";
 
 type Unidade = "L" | "ml" | "kg" | "g" | "un";
 
-// Unidades aceitas pelo modelo. "un" é o padrão, então quem não escolhe nada
-// já tem um valor válido — é o que mantém Unidade e Qtd. opcionais na tela.
 const UNIDADES: { valor: Unidade; rotulo: string }[] = [
   { valor: "un", rotulo: "un" },
   { valor: "kg", rotulo: "kg" },
@@ -63,7 +62,7 @@ function FormularioNovoItem({
   const router = useRouter();
   const { dados: tipos, carregando } = useTiposLista(usuarioId);
   const { dados: produtos, criar: criarProduto } = useProdutos(usuarioId);
-  const { criar: criarItem } = useItensLista(usuarioId, tipoListaId);
+  const { dados: itens, criar: criarItem } = useItensLista(usuarioId, tipoListaId);
 
   const lista = tipos.find((tipo) => tipo.id === tipoListaId);
 
@@ -73,7 +72,18 @@ function FormularioNovoItem({
   const [observacao, definirObservacao] = useState("");
   const [confirmando, definirConfirmando] = useState(false);
   const [salvando, definirSalvando] = useState(false);
-  const [erro, definirErro] = useState<string | null>(null);
+  const [aviso, definirAviso] = useState<Aviso | null>(null);
+
+  function mostrarAviso(texto: string) {
+    definirAviso({ texto, chave: Date.now() });
+  }
+
+  function limparFormulario() {
+    definirDescricao("");
+    definirUnidade("un");
+    definirQuantidade("1");
+    definirObservacao("");
+  }
 
   // Devolve o formulário ao estado inicial ao sair da tela.
   useEstadoInicial(() => {
@@ -83,7 +93,7 @@ function FormularioNovoItem({
     definirObservacao("");
     definirConfirmando(false);
     definirSalvando(false);
-    definirErro(null);
+    definirAviso(null);
   });
 
   const numeroInformado = Number(quantidade);
@@ -99,6 +109,25 @@ function FormularioNovoItem({
   // A descrição vira o nome do produto, e produto exige ao menos 2 caracteres.
   const podeAdicionar = validacao.success && descricao.trim().length >= 2;
 
+  // A lista não aceita o mesmo produto duas vezes (índice único do banco).
+  // Descobrimos isso aqui, comparando pelo nome sem acento e sem caixa,
+  // para o usuário ver uma frase legível em vez do erro do Dexie.
+  function jaEstaNaLista(): boolean {
+    const nomeNormalizado = normalizarNomeProduto(descricao);
+    return itens.some((item) => {
+      const produto = produtos.find((candidato) => candidato.id === item.produto_id);
+      return produto ? normalizarNomeProduto(produto.nome) === nomeNormalizado : false;
+    });
+  }
+
+  function traduzirErro(causa: unknown): string {
+    const texto = causa instanceof Error ? causa.message : "";
+    if (texto.includes("uniqueness requirements")) {
+      return `${descricao.trim() || "Este item"} já está nesta lista.`;
+    }
+    return texto || "Não foi possível adicionar o item.";
+  }
+
   function cancelar() {
     if (window.history.length > 1) {
       router.back();
@@ -109,29 +138,33 @@ function FormularioNovoItem({
 
   function enviar(evento: React.FormEvent) {
     evento.preventDefault();
+
     if (!podeAdicionar) {
-      definirErro(
+      mostrarAviso(
         validacao.success
           ? "Use ao menos 2 caracteres na descrição."
           : (validacao.error.issues[0]?.message ?? "Confira os dados do item."),
       );
       return;
     }
-    definirErro(null);
+
+    if (jaEstaNaLista()) {
+      mostrarAviso(`${descricao.trim()} já está nesta lista.`);
+      limparFormulario();
+      return;
+    }
+
     definirConfirmando(true);
   }
 
   async function adicionar() {
     definirSalvando(true);
-    definirErro(null);
 
     try {
       const nome = descricao.trim();
       const tipoMedida = tipoMedidaDaUnidade(unidade);
       const nomeNormalizado = normalizarNomeProduto(nome);
 
-      // Reaproveita o produto com o mesmo nome e a mesma medida.
-      // Mesmo nome com medida diferente (leite em L e em un) é outro produto.
       const existente = produtos.find(
         (produto) =>
           normalizarNomeProduto(produto.nome) === nomeNormalizado &&
@@ -149,12 +182,15 @@ function FormularioNovoItem({
       });
 
       definirConfirmando(false);
-      // replace: o formulário não fica no histórico.
       router.replace(`/listas/${tipoListaId}`);
     } catch (causa) {
       definirConfirmando(false);
       definirSalvando(false);
-      definirErro(causa instanceof Error ? causa.message : "Não foi possível adicionar o item.");
+      mostrarAviso(traduzirErro(causa));
+      // A duplicidade limpa o formulário; falha de rede preserva o que foi digitado.
+      if (causa instanceof Error && causa.message.includes("uniqueness requirements")) {
+        limparFormulario();
+      }
     }
   }
 
@@ -173,7 +209,7 @@ function FormularioNovoItem({
 
   return (
     <>
-      <Formulario onSubmit={enviar} erroGeral={erro} className="gap-2">
+      <Formulario onSubmit={enviar} className="gap-2">
         <p className="text-foreground text-center text-sm font-medium">
           Novo item em {lista.nome}
         </p>
@@ -242,6 +278,8 @@ function FormularioNovoItem({
           <Linha rotulo="Lista" valor={lista.nome} />
         </dl>
       </Dialogo>
+
+      <AvisoCentral mensagem={aviso} aoFechar={() => definirAviso(null)} />
     </>
   );
 }
