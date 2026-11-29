@@ -5,8 +5,27 @@ import { normalizarNomeProduto, tipoMedidaDaUnidade } from "./tipo-medida-da-uni
 
 export type Unidade = ItemLista["unidade_padrao"];
 
+/** Valores do formulário, do jeito que a tela manipula. */
+export type ValoresItem = {
+  descricao: string;
+  unidade: Unidade;
+  quantidade: string;
+  observacao: string;
+};
+
 /** Mínimo aceito na descrição. Vira nome de produto, que exige 2 caracteres. */
 export const MINIMO_DESCRICAO = 2;
+
+/** Valores do cadastro novo. Usados também ao limpar o formulário. */
+export const UNIDADE_INICIAL: Unidade = "un";
+export const QUANTIDADE_INICIAL = "1";
+
+export const VALORES_VAZIOS: ValoresItem = {
+  descricao: "",
+  unidade: UNIDADE_INICIAL,
+  quantidade: QUANTIDADE_INICIAL,
+  observacao: "",
+};
 
 // Ordem de exibição no seletor: "un" primeiro, porque é o padrão e o mais usado.
 // Tipado como Unidade: uma unidade nova no schema obriga a entrar nesta lista.
@@ -47,16 +66,39 @@ export function produtoCorrespondente(
   );
 }
 
-/** A lista não aceita o mesmo produto duas vezes (índice único do banco). */
+/**
+ * A lista não aceita o mesmo produto duas vezes (índice único do banco).
+ * `ignorarItemId` libera a edição: o próprio item não conta como duplicado.
+ */
 export function itemJaEstaNaLista(
   itens: ItemLista[],
   produtos: Produto[],
   nome: string,
+  ignorarItemId?: string,
 ): boolean {
   const alvo = normalizarNomeProduto(nome);
   const nomePorProduto = new Map(
     produtos.map((produto) => [produto.id, normalizarNomeProduto(produto.nome)]),
   );
 
-  return itens.some((item) => nomePorProduto.get(item.produto_id) === alvo);
+  return itens.some(
+    (item) => item.id !== ignorarItemId && nomePorProduto.get(item.produto_id) === alvo,
+  );
+}
+
+/** Preenche o formulário com o item existente; sem item, devolve os valores iniciais. */
+export function valoresIniciaisDoItem(
+  item: ItemLista | undefined,
+  produtos: Produto[],
+): ValoresItem {
+  if (!item) return VALORES_VAZIOS;
+
+  const produto = produtos.find((candidato) => candidato.id === item.produto_id);
+
+  return {
+    descricao: produto?.nome ?? "",
+    unidade: item.unidade_padrao,
+    quantidade: String(item.quantidade_padrao),
+    observacao: item.observacao ?? "",
+  };
 }

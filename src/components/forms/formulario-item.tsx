@@ -8,26 +8,28 @@ import { AvisoCentral } from "@/components/ui/aviso-central";
 import { Botao } from "@/components/ui/botao";
 import { Dialogo } from "@/components/ui/dialogo";
 import { LinkTexto } from "@/components/ui/link-texto";
-import { useFormularioItem } from "@/hooks/use-formulario-item";
+import { useDadosFormularioItem } from "@/hooks/use-dados-formulario-item";
+import { useFormularioItem, type DadosFormularioItem } from "@/hooks/use-formulario-item";
 import { useVoltar } from "@/hooks/use-voltar";
 
-// Formulário de item padrão da lista.
-// Só desenha: estado, validação e gravação ficam no useFormularioItem.
-export function FormularioItem({
-  usuarioId,
-  tipoListaId,
-}: {
+type Props = {
   usuarioId: string;
   tipoListaId: string;
-}) {
-  const item = useFormularioItem(usuarioId, tipoListaId);
-  const voltar = useVoltar(`/listas/${tipoListaId}`);
+  /** Presente em modo edição: o item abre já preenchido. */
+  itemId?: string;
+};
 
-  if (item.carregando) {
+// Formulário de item padrão da lista, no cadastro e na edição.
+// A casca cuida de carregar e dos estados; os campos ficam em CamposItem.
+export function FormularioItem({ usuarioId, tipoListaId, itemId }: Props) {
+  const dados = useDadosFormularioItem(usuarioId, tipoListaId, itemId);
+  const lista = dados.lista;
+
+  if (dados.carregando) {
     return <Esqueleto variante="linha" quantidade={4} />;
   }
 
-  if (!item.lista) {
+  if (!lista) {
     return (
       <div className="flex flex-col gap-3">
         <Erro
@@ -41,17 +43,39 @@ export function FormularioItem({
     );
   }
 
+  if (dados.itemNaoEncontrado) {
+    return (
+      <div className="flex flex-col gap-3">
+        <Erro
+          titulo="Item não encontrado"
+          descricao="Ele pode ter sido excluído. Volte para a lista e escolha outro."
+        />
+        <LinkTexto href={`/listas/${tipoListaId}`} className="self-center">
+          Voltar para a lista
+        </LinkTexto>
+      </div>
+    );
+  }
+
+  // Monta os campos só com os dados prontos: o estado inicial da edição depende deles.
+  return <CamposItem dados={{ ...dados, lista }} />;
+}
+
+function CamposItem({ dados }: { dados: DadosFormularioItem }) {
+  const item = useFormularioItem(dados);
+  const voltar = useVoltar(`/listas/${dados.tipoListaId}`);
+
   return (
     <>
       <Formulario onSubmit={item.enviar} className="gap-2">
         <p className="text-foreground text-center text-sm font-medium">
-          Novo item em {item.lista.nome}
+          {item.editando ? `Editar item em ${item.lista.nome}` : `Novo item em ${item.lista.nome}`}
         </p>
 
         <Campo
           rotulo="Descrição"
           placeholder="Ex: Arroz, Sabão em pó..."
-          value={item.descricao}
+          value={item.valores.descricao}
           onChange={(evento) => item.definirDescricao(evento.target.value)}
           maxLength={80}
           autoComplete="off"
@@ -62,7 +86,7 @@ export function FormularioItem({
           <Seletor
             rotulo="Unidade"
             opcoes={item.opcoesUnidade}
-            value={item.unidade}
+            value={item.valores.unidade}
             onChange={(evento) => item.alterarUnidade(evento.target.value)}
           />
 
@@ -70,7 +94,7 @@ export function FormularioItem({
             rotulo="Qtd. Padrão"
             placeholder="Ex: 10"
             inputMode="decimal"
-            value={item.quantidade}
+            value={item.valores.quantidade}
             onChange={(evento) => item.definirQuantidade(evento.target.value)}
             maxLength={6}
             autoComplete="off"
@@ -80,7 +104,7 @@ export function FormularioItem({
         <Campo
           rotulo="Observação"
           placeholder="Ex: Marca X, embalagem grande..."
-          value={item.observacao}
+          value={item.valores.observacao}
           onChange={(evento) => item.definirObservacao(evento.target.value)}
           maxLength={120}
           autoComplete="off"
@@ -91,8 +115,8 @@ export function FormularioItem({
             Cancelar
           </Botao>
 
-          <Botao type="submit" disabled={!item.podeAdicionar} className="flex-1">
-            Adicionar
+          <Botao type="submit" disabled={!item.podeSalvar} className="flex-1">
+            {item.editando ? "Salvar" : "Adicionar"}
           </Botao>
         </div>
       </Formulario>
@@ -100,16 +124,16 @@ export function FormularioItem({
       <Dialogo
         aberto={item.confirmando}
         aoFechar={item.cancelarConfirmacao}
-        titulo="Adicionar item?"
-        textoConfirmar="Adicionar"
-        aoConfirmar={item.adicionar}
+        titulo={item.editando ? "Salvar alterações?" : "Adicionar item?"}
+        textoConfirmar={item.editando ? "Salvar" : "Adicionar"}
+        aoConfirmar={item.salvar}
         carregando={item.salvando}
       >
         <dl className="flex flex-col gap-1.5">
-          <Linha rotulo="Item" valor={item.descricao.trim()} />
-          <Linha rotulo="Quantidade" valor={`${item.quantidadePadrao} ${item.unidade}`} />
-          {item.observacao.trim() && (
-            <Linha rotulo="Observação" valor={item.observacao.trim()} />
+          <Linha rotulo="Item" valor={item.valores.descricao.trim()} />
+          <Linha rotulo="Quantidade" valor={`${item.quantidadePadrao} ${item.valores.unidade}`} />
+          {item.valores.observacao.trim() && (
+            <Linha rotulo="Observação" valor={item.valores.observacao.trim()} />
           )}
           <Linha rotulo="Lista" valor={item.lista.nome} />
         </dl>

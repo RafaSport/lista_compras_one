@@ -4,11 +4,15 @@ import type { ItemLista, Produto } from "../types/banco-local";
 import {
   MINIMO_DESCRICAO,
   OPCOES_UNIDADE,
+  QUANTIDADE_INICIAL,
+  UNIDADE_INICIAL,
+  VALORES_VAZIOS,
   descricaoSuficiente,
   itemJaEstaNaLista,
   produtoCorrespondente,
   quantidadeOuPadrao,
   unidadeValida,
+  valoresIniciaisDoItem,
 } from "./item-lista";
 
 const CONTROLE = {
@@ -18,25 +22,34 @@ const CONTROLE = {
   atualizado_em: "2026-01-01T00:00:00.000Z",
 } as const;
 
-function criarProduto(parcial: Partial<Produto> & Pick<Produto, "nome" | "tipo_medida">): Produto {
+// Assinatura estreita de propósito: o teste só varia o que importa,
+// e nada fica sobrescrito por spread depois.
+function produtoDeTeste(
+  parcial: Pick<Produto, "nome" | "tipo_medida"> & { id?: string },
+): Produto {
   return {
-    id: "produto-1",
+    id: parcial.id ?? "produto-1",
+    nome: parcial.nome,
+    tipo_medida: parcial.tipo_medida,
     ativo: true,
     criado_em: "2026-01-01T00:00:00.000Z",
     ...CONTROLE,
-    ...parcial,
   };
 }
 
-function criarItem(parcial: Partial<ItemLista> & Pick<ItemLista, "produto_id">): ItemLista {
+function itemDeTeste(
+  parcial: Pick<ItemLista, "produto_id"> &
+    Partial<Pick<ItemLista, "id" | "quantidade_padrao" | "unidade_padrao" | "observacao">>,
+): ItemLista {
   return {
-    id: "item-1",
+    id: parcial.id ?? "item-1",
     tipo_lista_id: "lista-1",
-    quantidade_padrao: 1,
-    unidade_padrao: "un",
+    produto_id: parcial.produto_id,
+    quantidade_padrao: parcial.quantidade_padrao ?? 1,
+    unidade_padrao: parcial.unidade_padrao ?? UNIDADE_INICIAL,
+    observacao: parcial.observacao,
     criado_em: "2026-01-01T00:00:00.000Z",
     ...CONTROLE,
-    ...parcial,
   };
 }
 
@@ -80,12 +93,15 @@ describe("unidadeValida", () => {
   });
 });
 
-describe("OPCOES_UNIDADE", () => {
-  it("começa pela unidade padrão", () => {
-    expect(OPCOES_UNIDADE[0]).toEqual({ valor: "un", rotulo: "un" });
+describe("constantes do formulário", () => {
+  it("começa com unidade un e quantidade 1", () => {
+    expect(VALORES_VAZIOS).toMatchObject({
+      unidade: UNIDADE_INICIAL,
+      quantidade: QUANTIDADE_INICIAL,
+    });
   });
 
-  it("não repete nenhuma unidade", () => {
+  it("não repete nenhuma unidade no seletor", () => {
     const valores = OPCOES_UNIDADE.map((opcao) => opcao.valor);
     expect(new Set(valores).size).toBe(valores.length);
   });
@@ -93,8 +109,8 @@ describe("OPCOES_UNIDADE", () => {
 
 describe("produtoCorrespondente", () => {
   const produtos = [
-    criarProduto({ id: "p-arroz", nome: "Arroz", tipo_medida: "unidade" }),
-    criarProduto({ id: "p-leite", nome: "Leite", tipo_medida: "volume" }),
+    produtoDeTeste({ id: "p-arroz", nome: "Arroz", tipo_medida: "unidade" }),
+    produtoDeTeste({ id: "p-leite", nome: "Leite", tipo_medida: "volume" }),
   ];
 
   it("encontra ignorando caixa e acento", () => {
@@ -111,8 +127,8 @@ describe("produtoCorrespondente", () => {
 });
 
 describe("itemJaEstaNaLista", () => {
-  const produtos = [criarProduto({ id: "p-arroz", nome: "Arroz", tipo_medida: "unidade" })];
-  const itens = [criarItem({ produto_id: "p-arroz" })];
+  const produtos = [produtoDeTeste({ id: "p-arroz", nome: "Arroz", tipo_medida: "unidade" })];
+  const itens = [itemDeTeste({ produto_id: "p-arroz" })];
 
   it("detecta o item já existente", () => {
     expect(itemJaEstaNaLista(itens, produtos, "arroz")).toBe(true);
@@ -122,7 +138,44 @@ describe("itemJaEstaNaLista", () => {
     expect(itemJaEstaNaLista(itens, produtos, "Feijão")).toBe(false);
   });
 
+  it("ignora o próprio item durante a edição", () => {
+    expect(itemJaEstaNaLista(itens, produtos, "Arroz", "item-1")).toBe(false);
+  });
+
+  it("ainda detecta duplicidade quando o id ignorado é outro", () => {
+    expect(itemJaEstaNaLista(itens, produtos, "Arroz", "item-2")).toBe(true);
+  });
+
   it("ignora item cujo produto não está mais disponível", () => {
     expect(itemJaEstaNaLista(itens, [], "Arroz")).toBe(false);
+  });
+});
+
+describe("valoresIniciaisDoItem", () => {
+  const produtos = [produtoDeTeste({ id: "p-arroz", nome: "Arroz", tipo_medida: "unidade" })];
+
+  it("devolve os valores iniciais quando não há item", () => {
+    expect(valoresIniciaisDoItem(undefined, produtos)).toEqual(VALORES_VAZIOS);
+  });
+
+  it("preenche tudo a partir do item existente", () => {
+    const item = itemDeTeste({
+      produto_id: "p-arroz",
+      quantidade_padrao: 3,
+      unidade_padrao: "kg",
+      observacao: "Integral",
+    });
+
+    expect(valoresIniciaisDoItem(item, produtos)).toEqual({
+      descricao: "Arroz",
+      unidade: "kg",
+      quantidade: "3",
+      observacao: "Integral",
+    });
+  });
+
+  it("deixa a descrição vazia quando o produto não está disponível", () => {
+    const item = itemDeTeste({ produto_id: "p-inexistente" });
+    expect(valoresIniciaisDoItem(item, produtos).descricao).toBe("");
   });
 });

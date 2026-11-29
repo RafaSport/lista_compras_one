@@ -1,6 +1,6 @@
 "use client";
 /**
- * Estado e regras do formulário de item padrão da lista.
+ * Estado e regras do formulário de item padrão da lista, no cadastro e na edição.
  * A tela apenas desenha; quem decide é este hook.
  */
 import { useRouter } from "next/navigation";
@@ -9,82 +9,113 @@ import { useState } from "react";
 import {
   MINIMO_DESCRICAO,
   OPCOES_UNIDADE,
+  VALORES_VAZIOS,
   descricaoSuficiente,
   itemJaEstaNaLista,
   produtoCorrespondente,
   quantidadeOuPadrao,
   unidadeValida,
-  type Unidade,
+  valoresIniciaisDoItem,
+  type ValoresItem,
 } from "../domain/item-lista";
 import { tipoMedidaDaUnidade } from "../domain/tipo-medida-da-unidade";
 import { ehDuplicidade, mensagemDeErro } from "../local-db/erros";
 import { esquemaItemLista } from "../schemas/itens-lista";
+import type {
+  Atualizacao,
+  DadosItemLista,
+  DadosProduto,
+  ItemLista,
+  Produto,
+  TipoLista,
+} from "../types/banco-local";
 import { useEstadoInicial } from "./use-estado-inicial";
-import { useItensLista } from "./use-itens-lista";
-import { useProdutos } from "./use-produtos";
-import { useTiposLista } from "./use-tipos-lista";
+
+/** Dados já carregados que o formulário consome. */
+export type DadosFormularioItem = {
+  tipoListaId: string;
+  lista: TipoLista;
+  itens: ItemLista[];
+  produtos: Produto[];
+  itemAtual?: ItemLista;
+  criarProduto: (entrada: DadosProduto) => Promise<Produto>;
+  criarItem: (entrada: DadosItemLista) => Promise<ItemLista>;
+  atualizarItem: (entrada: Atualizacao<DadosItemLista>) => Promise<ItemLista>;
+};
 
 /** Formato consumido pelo AvisoCentral. */
 type Aviso = { texto: string; chave: number };
 
-const UNIDADE_PADRAO: Unidade = "un";
-const QUANTIDADE_PADRAO = "1";
-
-export function useFormularioItem(usuarioId: string, tipoListaId: string) {
+export function useFormularioItem(dados: DadosFormularioItem) {
   const router = useRouter();
+  const { tipoListaId, lista, itens, produtos, itemAtual } = dados;
 
-  const { dados: tipos, carregando: carregandoTipos } = useTiposLista(usuarioId);
-  const { dados: produtos, criar: criarProduto } = useProdutos(usuarioId);
-  const { dados: itens, criar: criarItem } = useItensLista(usuarioId, tipoListaId);
-
-  const [descricao, definirDescricao] = useState("");
-  const [unidade, definirUnidade] = useState<Unidade>(UNIDADE_PADRAO);
-  const [quantidade, definirQuantidade] = useState(QUANTIDADE_PADRAO);
-  const [observacao, definirObservacao] = useState("");
+  // Inicialização preguiçosa: o componente só monta com os dados prontos,
+  // então na edição o formulário já nasce preenchido.
+  const [valores, definirValores] = useState<ValoresItem>(() =>
+    valoresIniciaisDoItem(itemAtual, produtos),
+  );
   const [confirmando, definirConfirmando] = useState(false);
   const [salvando, definirSalvando] = useState(false);
   const [aviso, definirAviso] = useState<Aviso | null>(null);
 
-  const lista = tipos.find((tipo) => tipo.id === tipoListaId);
-  const quantidadePadrao = quantidadeOuPadrao(quantidade);
+  const editando = Boolean(itemAtual);
+  const quantidadePadrao = quantidadeOuPadrao(valores.quantidade);
+
+  function alterar(parcial: Partial<ValoresItem>) {
+    definirValores((atual) => ({ ...atual, ...parcial }));
+  }
+
+  const definirDescricao = (descricao: string) => alterar({ descricao });
+  const definirQuantidade = (quantidade: string) => alterar({ quantidade });
+  const definirObservacao = (observacao: string) => alterar({ observacao });
 
   function mostrarAviso(texto: string) {
     definirAviso({ texto, chave: Date.now() });
   }
 
-  function limpar() {
-    definirDescricao("");
-    definirUnidade(UNIDADE_PADRAO);
-    definirQuantidade(QUANTIDADE_PADRAO);
-    definirObservacao("");
-  }
-
   // Devolve o formulário ao estado inicial ao sair da tela.
   useEstadoInicial(() => {
-    limpar();
+    definirValores(VALORES_VAZIOS);
     definirConfirmando(false);
     definirSalvando(false);
     definirAviso(null);
   });
 
   const validacao = esquemaItemLista.safeParse({
-    descricao,
-    observacao,
-    unidade,
-    quantidade_padrao: quantidade,
+    descricao: valores.descricao,
+    observacao: valores.observacao,
+    unidade: valores.unidade,
+    quantidade_padrao: valores.quantidade,
   });
 
-  const podeAdicionar = validacao.success && descricaoSuficiente(descricao);
+  const podeSalvar = validacao.success && descricaoSuficiente(valores.descricao);
 
   function alterarUnidade(valor: string) {
-    if (unidadeValida(valor)) definirUnidade(valor);
+    if (unidadeValida(valor)) alterar({ unidade: valor });
+  }
+
+  /**
+   * A descrição é o nome do produto. Reaproveita o produto com o mesmo nome e
+   * a mesma medida; só cria quando não existe. Nunca renomeia um produto
+   * existente, porque ele é compartilhado com as outras listas.
+   */
+  async function resolverProdutoId(nome: string): Promise<string> {
+    const existente = produtoCorrespondente(produtos, nome, valores.unidade);
+    if (existente) return existente.id;
+
+    const criado = await dados.criarProduto({
+      nome,
+      tipoMedida: tipoMedidaDaUnidade(valores.unidade),
+    });
+    return criado.id;
   }
 
   /** Valida, barra duplicidade e abre a confirmação. */
   function enviar(evento: React.FormEvent) {
     evento.preventDefault();
 
-    if (!podeAdicionar) {
+    if (!podeSalvar) {
       mostrarAviso(
         validacao.success
           ? `Use ao menos ${MINIMO_DESCRICAO} caracteres na descrição.`
@@ -93,9 +124,12 @@ export function useFormularioItem(usuarioId: string, tipoListaId: string) {
       return;
     }
 
-    if (itemJaEstaNaLista(itens, produtos, descricao)) {
-      mostrarAviso(`${descricao.trim()} já está nesta lista.`);
-      limpar();
+    // Na edição, o próprio item não conta como duplicado.
+    if (itemJaEstaNaLista(itens, produtos, valores.descricao, itemAtual?.id)) {
+      mostrarAviso(`${valores.descricao.trim()} já está nesta lista.`);
+      // Ao criar, limpa para o usuário digitar outro item.
+      // Ao editar, preserva o texto para ele corrigir.
+      if (!editando) definirValores(VALORES_VAZIOS);
       return;
     }
 
@@ -103,23 +137,23 @@ export function useFormularioItem(usuarioId: string, tipoListaId: string) {
   }
 
   /** Grava o item já confirmado pelo usuário. */
-  async function adicionar() {
+  async function salvar() {
     definirSalvando(true);
 
     try {
-      const nome = descricao.trim();
-      const existente = produtoCorrespondente(produtos, nome, unidade);
-      const produtoId = existente
-        ? existente.id
-        : (await criarProduto({ nome, tipoMedida: tipoMedidaDaUnidade(unidade) })).id;
-
-      await criarItem({
+      const entrada: DadosItemLista = {
         tipoListaId,
-        produtoId,
+        produtoId: await resolverProdutoId(valores.descricao.trim()),
         quantidadePadrao,
-        unidadePadrao: unidade,
-        observacao: observacao.trim() || undefined,
-      });
+        unidadePadrao: valores.unidade,
+        observacao: valores.observacao.trim() || undefined,
+      };
+
+      if (itemAtual) {
+        await dados.atualizarItem({ id: itemAtual.id, dados: entrada });
+      } else {
+        await dados.criarItem(entrada);
+      }
 
       definirConfirmando(false);
       // replace: o formulário não fica no histórico.
@@ -130,31 +164,28 @@ export function useFormularioItem(usuarioId: string, tipoListaId: string) {
 
       // Duas abas podem gravar ao mesmo tempo: o item entrou entre a checagem e a escrita.
       if (ehDuplicidade(causa)) {
-        mostrarAviso(`${descricao.trim()} já está nesta lista.`);
-        limpar();
+        mostrarAviso(`${valores.descricao.trim()} já está nesta lista.`);
+        if (!editando) definirValores(VALORES_VAZIOS);
         return;
       }
 
-      mostrarAviso(mensagemDeErro(causa, "Não foi possível adicionar o item."));
+      mostrarAviso(mensagemDeErro(causa, "Não foi possível salvar o item."));
     }
   }
 
   return {
     lista,
-    carregando: carregandoTipos,
-    descricao,
+    editando,
+    valores,
     definirDescricao,
-    unidade,
     alterarUnidade,
-    quantidade,
     definirQuantidade,
-    observacao,
     definirObservacao,
     opcoesUnidade: OPCOES_UNIDADE,
-    podeAdicionar,
+    podeSalvar,
     quantidadePadrao,
     enviar,
-    adicionar,
+    salvar,
     confirmando,
     cancelarConfirmacao: () => definirConfirmando(false),
     salvando,
