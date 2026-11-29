@@ -20,9 +20,7 @@ const CONTROLE = {
 
 function criarProduto(parcial: Partial<Produto> & Pick<Produto, "nome" | "tipo_medida">): Produto {
   return {
-    id: parcial.id ?? "produto-1",
-    nome: parcial.nome,
-    tipo_medida: parcial.tipo_medida,
+    id: "produto-1",
     ativo: true,
     criado_em: "2026-01-01T00:00:00.000Z",
     ...CONTROLE,
@@ -32,9 +30,8 @@ function criarProduto(parcial: Partial<Produto> & Pick<Produto, "nome" | "tipo_m
 
 function criarItem(parcial: Partial<ItemLista> & Pick<ItemLista, "produto_id">): ItemLista {
   return {
-    id: parcial.id ?? "item-1",
+    id: "item-1",
     tipo_lista_id: "lista-1",
-    produto_id: parcial.produto_id,
     quantidade_padrao: 1,
     unidade_padrao: "un",
     criado_em: "2026-01-01T00:00:00.000Z",

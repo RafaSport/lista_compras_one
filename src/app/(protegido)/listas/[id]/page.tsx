@@ -1,21 +1,26 @@
 "use client";
 
+import { LinhaItem } from "@/components/listas/linha-item";
 import { Erro, Esqueleto, Vazio } from "@/components/states";
 import { AvatarLetra } from "@/components/ui/avatar-letra";
+import { AvisoCentral, type Aviso } from "@/components/ui/aviso-central";
 import { Botao } from "@/components/ui/botao";
 import { BotaoVoltar } from "@/components/ui/botao-voltar";
+import { Dialogo } from "@/components/ui/dialogo";
 import { Lista } from "@/components/ui/lista";
 import { useItensLista } from "@/hooks/use-itens-lista";
 import { useProdutos } from "@/hooks/use-produtos";
 import { useTiposLista } from "@/hooks/use-tipos-lista";
+import { mensagemDeErro } from "@/local-db/erros";
 import type { ItemLista } from "@/types/banco-local";
 import { useSession } from "next-auth/react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
+import { useState } from "react";
 
 // Tela de itens padrão de uma lista.
 // Cabeçalho no padrão: voltar à esquerda, avatar com nome e contagem ao centro,
-// ação de novo item à direita.
+// ação de novo item à direita. Cada item traz editar e excluir.
 export default function PaginaItensLista() {
   const { data: sessao, status } = useSession();
   const usuarioId = sessao?.user?.id ?? "";
@@ -40,8 +45,15 @@ export default function PaginaItensLista() {
 
 function ConteudoLista({ usuarioId, tipoListaId }: { usuarioId: string; tipoListaId: string }) {
   const { dados: tipos, carregando: carregandoTipos } = useTiposLista(usuarioId);
-  const { dados: itens, carregando, erro } = useItensLista(usuarioId, tipoListaId);
+  const { dados: itens, carregando, erro, excluir } = useItensLista(usuarioId, tipoListaId);
   const { dados: produtos } = useProdutos(usuarioId);
+
+  const [itemParaExcluir, definirItemParaExcluir] = useState<{
+    id: string;
+    nome: string;
+  } | null>(null);
+  const [excluindo, definirExcluindo] = useState(false);
+  const [aviso, definirAviso] = useState<Aviso | null>(null);
 
   const lista = tipos.find((tipo) => tipo.id === tipoListaId);
 
@@ -49,6 +61,24 @@ function ConteudoLista({ usuarioId, tipoListaId }: { usuarioId: string; tipoList
   const nomesPorProduto = new Map(produtos.map((produto) => [produto.id, produto.nome]));
   const nomeDoProduto = (produtoId: string) =>
     nomesPorProduto.get(produtoId) ?? "Produto removido";
+
+  async function confirmarExclusao() {
+    if (!itemParaExcluir) return;
+
+    definirExcluindo(true);
+    try {
+      await excluir({ id: itemParaExcluir.id });
+      definirItemParaExcluir(null);
+    } catch (causa) {
+      definirItemParaExcluir(null);
+      definirAviso({
+        texto: mensagemDeErro(causa, "Não foi possível excluir o item."),
+        chave: Date.now(),
+      });
+    } finally {
+      definirExcluindo(false);
+    }
+  }
 
   if (carregandoTipos) {
     return <Esqueleto variante="lista" quantidade={4} />;
@@ -97,26 +127,44 @@ function ConteudoLista({ usuarioId, tipoListaId }: { usuarioId: string; tipoList
           itens={itens}
           chaveTexto={(item) => nomeDoProduto(item.produto_id)}
           ordenacao="alfabetica"
-          classNameItem="border-border bg-card flex items-center gap-3 rounded-lg border p-3"
+          classNameItem="border-border bg-card flex items-center gap-1 rounded-lg border p-3"
           vazio={
             <Vazio
               titulo="Nenhum item nesta lista"
               descricao="Toque em Novo para adicionar o primeiro item."
             />
           }
-          renderizarItem={(item) => (
-            <div className="min-w-0 flex-1">
-              <p className="text-card-foreground truncate text-sm font-medium">
-                {nomeDoProduto(item.produto_id)}
-              </p>
-              <p className="text-muted-foreground text-xs">
-                {item.quantidade_padrao} {item.unidade_padrao}
-                {item.marca ? ` · ${item.marca}` : ""}
-              </p>
-            </div>
-          )}
+          renderizarItem={(item) => {
+            const nome = nomeDoProduto(item.produto_id);
+            return (
+              <LinhaItem
+                nome={nome}
+                quantidade={`${item.quantidade_padrao} ${item.unidade_padrao}`}
+                detalhe={item.observacao ?? item.marca}
+                hrefEdicao={`/listas/${tipoListaId}/novo?id=${item.id}`}
+                aoExcluir={() => definirItemParaExcluir({ id: item.id, nome })}
+              />
+            );
+          }}
         />
       )}
+
+      <Dialogo
+        aberto={itemParaExcluir !== null}
+        aoFechar={() => definirItemParaExcluir(null)}
+        titulo="Excluir item"
+        descricao={
+          itemParaExcluir
+            ? `Excluir "${itemParaExcluir.nome}" desta lista?`
+            : undefined
+        }
+        textoConfirmar="Excluir"
+        aoConfirmar={confirmarExclusao}
+        carregando={excluindo}
+        varianteConfirmar="perigo"
+      />
+
+      <AvisoCentral mensagem={aviso} aoFechar={() => definirAviso(null)} />
     </div>
   );
 }
