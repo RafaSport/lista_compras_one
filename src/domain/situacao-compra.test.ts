@@ -4,6 +4,7 @@ import type { Compra } from "../types/banco-local";
 import {
   agruparComprasAtivas,
   estaAtiva,
+  rotaDaCompra,
   rotuloDaSituacao,
   type SituacaoCompra,
 } from "./situacao-compra";
@@ -72,5 +73,19 @@ describe("agruparComprasAtivas", () => {
 
   it("devolve lista vazia quando não há compras", () => {
     expect(agruparComprasAtivas([])).toEqual([]);
+  });
+});
+
+describe("rotaDaCompra", () => {
+  it("leva compra em montagem para a tela de montar", () => {
+    expect(rotaDaCompra("em_montagem", "c1")).toBe("/compras/c1/montar");
+  });
+
+  it("leva compra aberta para a tela de comprar", () => {
+    expect(rotaDaCompra("em_aberto", "c1")).toBe("/compras/c1/comprar");
+  });
+
+  it("leva compra finalizada para o histórico", () => {
+    expect(rotaDaCompra("finalizada", "c1")).toBe("/historico/c1");
   });
 });

@@ -1,4 +1,5 @@
 /** Persiste itens de compra e aplica os cálculos de domínio. */
+import { resumirPorCompra, type ResumoItensCompra } from "../../domain/resumo-compras";
 import { itemCompraEdicaoSchema, comprarItemSchema } from "../../schemas/compras";
 import { uuidSchema } from "../../schemas/comum";
 import { calcularPrecoUnidadeBase } from "../../domain/calcular-preco-unidade-base";
@@ -174,4 +175,15 @@ export async function excluirItemCompra(
       throw new Error("Desfaça o item comprado antes de excluí-lo.");
     await banco.itens_compra.delete(item.id);
   });
+}
+
+/** Agrega os itens das compras informadas para a tela de compras. */
+export async function resumirItensDeCompras(
+  banco: BancoLocal,
+  compraIds: string[],
+): Promise<Record<string, ResumoItensCompra>> {
+  if (compraIds.length === 0) return {};
+
+  const itens = await banco.itens_compra.where("compra_id").anyOf(compraIds).toArray();
+  return resumirPorCompra(itens);
 }

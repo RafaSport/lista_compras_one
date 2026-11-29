@@ -35,3 +35,13 @@ export function agruparComprasAtivas(compras: Compra[]): GrupoDeCompras[] {
     compras: compras.filter((compra) => compra.situacao === situacao),
   })).filter((grupo) => grupo.compras.length > 0);
 }
+
+/**
+ * Rota de entrada de uma compra pelo código da situação.
+ * Montagem edita a lista, aberta vai ao mercado, finalizada vai ao histórico.
+ */
+export function rotaDaCompra(situacao: SituacaoCompra, compraId: string): string {
+  if (situacao === "em_montagem") return `/compras/${compraId}/montar`;
+  if (situacao === "em_aberto") return `/compras/${compraId}/comprar`;
+  return `/historico/${compraId}`;
+}
