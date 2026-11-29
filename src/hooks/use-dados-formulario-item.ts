@@ -20,6 +20,8 @@ export function useDadosFormularioItem(
   const itemAtual = itemId ? itens.dados.find((item) => item.id === itemId) : undefined;
 
   return {
+    // Segue adiante porque o hook do formulário precisa saber onde gravar.
+    tipoListaId,
     carregando: tipos.carregando || produtos.carregando || itens.carregando,
     lista,
     itens: itens.dados,
