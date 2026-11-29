@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "@/app/lib/utilitarios";
-import { useRouter } from "next/navigation";
+import { useVoltar } from "@/hooks/use-voltar";
 
 type Props = {
   /** Destino usado quando não há histórico de navegação para voltar. */
@@ -10,18 +10,10 @@ type Props = {
   className?: string;
 };
 
-// Seta de voltar. Usa o histórico do navegador e cai no destino
-// quando a tela foi aberta direto pela URL.
+// Seta de voltar. Reaproveita a regra do useVoltar, sem repetir a lógica
+// de histórico em cada tela.
 export function BotaoVoltar({ destino, rotulo = "Voltar", className }: Props) {
-  const router = useRouter();
-
-  function voltar() {
-    if (window.history.length > 1) {
-      router.back();
-      return;
-    }
-    router.push(destino);
-  }
+  const voltar = useVoltar(destino);
 
   return (
     <button
