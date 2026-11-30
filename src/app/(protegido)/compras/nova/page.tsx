@@ -1,8 +1,26 @@
-export default function Pagina() {
-  return (
-    <div className="flex flex-col gap-2">
-      <h1 className="text-foreground text-lg font-semibold">Nova compra</h1>
-      <p className="text-muted-foreground text-sm">Em construção.</p>
-    </div>
-  );
+"use client";
+
+import { FormularioNovaCompra } from "@/components/compras/formulario-nova-compra";
+import { Erro, Esqueleto } from "@/components/states";
+import { useSession } from "next-auth/react";
+
+// Rota de criação de compra. Só resolve a sessão.
+export default function PaginaNovaCompra() {
+  const { data: sessao, status } = useSession();
+  const usuarioId = sessao?.user?.id ?? "";
+
+  if (status === "loading") {
+    return <Esqueleto variante="cartao" quantidade={3} />;
+  }
+
+  if (status === "unauthenticated" || !usuarioId) {
+    return (
+      <Erro
+        titulo="Não foi possível abrir a nova compra"
+        descricao="Sessão não encontrada. Saia e entre novamente."
+      />
+    );
+  }
+
+  return <FormularioNovaCompra usuarioId={usuarioId} />;
 }

@@ -17,6 +17,8 @@ type Props = {
   aoConfirmar?: () => void;
   textoCancelar?: string;
   carregando?: boolean;
+  // Desabilita o confirmar sem escondê-lo, para o caso de formulário inválido
+  desabilitarConfirmar?: boolean;
   varianteConfirmar?: "primario" | "perigo";
   className?: string;
 };
@@ -33,6 +35,7 @@ export function Dialogo({
   aoConfirmar,
   textoCancelar = "Cancelar",
   carregando = false,
+  desabilitarConfirmar = false,
   varianteConfirmar = "primario",
   className,
 }: Props) {
@@ -112,6 +115,7 @@ export function Dialogo({
               tamanho="sm"
               onClick={aoConfirmar}
               carregando={carregando}
+              disabled={desabilitarConfirmar}
             >
               {textoConfirmar}
             </Botao>
