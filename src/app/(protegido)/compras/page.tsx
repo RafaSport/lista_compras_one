@@ -13,6 +13,7 @@ import { useTiposLista } from "@/hooks/use-tipos-lista";
 import { mensagemDeErro } from "@/local-db/erros";
 import type { CorLista } from "@/types/banco-local";
 import { useSession } from "next-auth/react";
+import { useRouter } from "next/router";
 import { useState } from "react";
 
 // Tela de compras em andamento (RF06, RF07).
@@ -65,10 +66,10 @@ function ConteudoCompras({ usuarioId }: { usuarioId: string }) {
   const carregando = compras.carregando || tipos.carregando || mercados.carregando;
   const totalAtivas = idsAtivos.length;
 
-  function avisarNovaCompra() {
-    // Provisório: confirma que o clique chega. Troca por navegação
-    // para /compras/nova quando a criação estiver implementada.
-    window.alert("Nova compra: em breve.");
+  const router = useRouter();
+
+    function irParaNovaCompra() {
+    router.push("/compras/nova");
   }
 
   async function confirmarExclusao() {
@@ -99,7 +100,7 @@ function ConteudoCompras({ usuarioId }: { usuarioId: string }) {
           </p>
         </div>
 
-        <Botao tamanho="sm" onClick={avisarNovaCompra}>
+        <Botao tamanho="sm" onClick={irParaNovaCompra}>
           + Nova
         </Botao>
       </div>
@@ -109,10 +110,7 @@ function ConteudoCompras({ usuarioId }: { usuarioId: string }) {
       {!compras.erro && carregando && <Esqueleto variante="cartao" quantidade={2} />}
 
       {!compras.erro && !carregando && grupos.length === 0 && (
-        <Vazio
-          titulo="Nenhuma compra ativa"
-          descricao="Toque em Nova para começar uma compra."
-        />
+        <Vazio titulo="Nenhuma compra ativa" descricao="Toque em Nova para começar uma compra." />
       )}
 
       {!compras.erro &&
