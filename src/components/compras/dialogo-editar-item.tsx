@@ -3,7 +3,6 @@
 import { Campo } from "@/components/forms/campo";
 import { Seletor } from "@/components/forms/seletor";
 import { Dialogo } from "@/components/ui/dialogo";
-import { usaConteudo } from "@/domain/comprar-compra";
 import { unidadesDoTipo } from "@/schemas/unidade";
 import type { ItemCompra, Produto } from "@/types/banco-local";
 
@@ -22,8 +21,9 @@ type Props = {
   aoConfirmar: () => void;
 };
 
-// Quantidade é a contagem de embalagens; o tamanho vem em conteúdo + unidade.
-// O seletor só oferece unidades compatíveis com o tipo de medida do produto.
+// Diálogo único para qualquer item: quantidade, embalagem e unidade aparecem
+// sempre, inclusive quando a unidade é "un". Nesse caso a embalagem é fixa em 1
+// e o hook a força ao confirmar, então o campo serve de referência visual.
 export function DialogoEditarItem({
   aberto,
   nomeProduto,
@@ -39,7 +39,6 @@ export function DialogoEditarItem({
   aoConfirmar,
 }: Props) {
   const opcoes = unidadesDoTipo(tipoMedida).map((valor) => ({ valor, rotulo: valor }));
-  const temEmbalagem = usaConteudo(unidade);
 
   return (
     <Dialogo
@@ -61,24 +60,23 @@ export function DialogoEditarItem({
           autoComplete="off"
         />
 
-        {temEmbalagem && (
-          <div className="grid grid-cols-2 gap-2">
-            <Campo
-              rotulo="Embalagem"
-              inputMode="decimal"
-              value={conteudo}
-              onChange={(evento) => aoAlterarConteudo(evento.target.value)}
-              maxLength={8}
-              autoComplete="off"
-            />
-            <Seletor
-              rotulo="Unidade"
-              opcoes={opcoes}
-              value={unidade}
-              onChange={(evento) => aoAlterarUnidade(evento.target.value as ItemCompra["unidade"])}
-            />
-          </div>
-        )}
+        <div className="grid grid-cols-2 gap-2">
+          <Campo
+            rotulo="Embalagem"
+            inputMode="decimal"
+            value={conteudo}
+            onChange={(evento) => aoAlterarConteudo(evento.target.value)}
+            maxLength={8}
+            autoComplete="off"
+          />
+
+          <Seletor
+            rotulo="Unidade"
+            opcoes={opcoes}
+            value={unidade}
+            onChange={(evento) => aoAlterarUnidade(evento.target.value as ItemCompra["unidade"])}
+          />
+        </div>
       </div>
     </Dialogo>
   );
