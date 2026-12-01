@@ -30,3 +30,10 @@ export function unidadeBaseDoTipo(tipoMedida: keyof typeof UNIDADES_POR_TIPO): "
   const mapa = { volume: "L", peso: "kg", unidade: "un" } as const;
   return mapa[tipoMedida];
 }
+
+/** Unidades aceitas para um tipo de medida, na ordem de exibição. */
+export function unidadesDoTipo(
+  tipoMedida: keyof typeof UNIDADES_POR_TIPO,
+): readonly ("L" | "ml" | "kg" | "g" | "un")[] {
+  return UNIDADES_POR_TIPO[tipoMedida];
+}

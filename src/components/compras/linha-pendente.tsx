@@ -3,89 +3,69 @@
 import { Campo } from "@/components/forms/campo";
 import { Botao } from "@/components/ui/botao";
 import { Cartao } from "@/components/ui/cartao";
-import { Etiqueta } from "@/components/ui/etiqueta";
-import {
-  conteudoNumerico,
-  dicaConteudo,
-  rotuloEmbalagem,
-  rotuloQuantidade,
-  usaConteudo,
-  type LinhaItemCompra,
-} from "@/domain/comprar-compra";
-import { formatarReaisOuTraco } from "@/domain/formato-moeda";
+import { Etiqueta, EtiquetaAcao } from "@/components/ui/etiqueta";
+import { rotuloPacote, rotuloQuantidade, usaConteudo, type LinhaItemCompra } from "@/domain/comprar-compra";
 import { digitosParaCampo } from "@/domain/valor-monetario";
 
 type Props = {
   linha: LinhaItemCompra;
   /** Dígitos do valor digitado, sem separador. */
   valor: string;
-  conteudo: string;
   comprando: boolean;
   podeComprar: boolean;
   aoAlterarValor: (texto: string) => void;
-  aoAlterarConteudo: (texto: string) => void;
+  aoEditar: () => void;
   aoComprar: () => void;
 };
 
-// Item pendente com o campo de valor e a ação de comprar.
-// O conteúdo da embalagem só aparece quando o produto é medido por peso ou volume,
-// porque em unidade avulsa ele é sempre 1 e só ocuparia espaço.
+// Item pendente. Nome em destaque, quantidade e embalagem em etiquetas
+// acionáveis e o valor ao lado do botão, sem texto auxiliar.
 export function LinhaPendente({
   linha,
   valor,
-  conteudo,
   comprando,
   podeComprar,
   aoAlterarValor,
-  aoAlterarConteudo,
+  aoEditar,
   aoComprar,
 }: Props) {
-  const conteudoNumero = conteudoNumerico(conteudo);
-  const etiquetaEmbalagem =
-    conteudoNumero === null ? null : rotuloEmbalagem(conteudoNumero, linha.unidade);
-
   return (
     <Cartao className="flex flex-col gap-2">
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex min-w-0 flex-col gap-1">
-          <span className="text-card-foreground truncate text-sm font-medium">{linha.nome}</span>
-
-          <div className="flex flex-wrap items-center gap-1.5">
-            <Etiqueta variante="neutra">{rotuloQuantidade(linha)}</Etiqueta>
-            {etiquetaEmbalagem && <Etiqueta variante="neutra">{etiquetaEmbalagem}</Etiqueta>}
-            {linha.marca && <Etiqueta variante="neutra">{linha.marca}</Etiqueta>}
-          </div>
-        </div>
-
-        <div className="flex shrink-0 flex-col items-end">
-          <span className="text-muted-foreground text-[11px]">Subtotal</span>
-          <span className="text-card-foreground text-sm font-semibold">
-            {formatarReaisOuTraco(linha.valorItem)}
-          </span>
-        </div>
+      <div className="flex items-center justify-between gap-3">
+        <span className="text-card-foreground min-w-0 flex-1 truncate text-base font-semibold">
+          {linha.nome}
+        </span>
+        {linha.marca && <Etiqueta variante="neutra">{linha.marca}</Etiqueta>}
       </div>
 
-      {usaConteudo(linha.unidade) && (
-        <Campo
-          rotulo="Conteúdo da embalagem"
-          inputMode="decimal"
-          value={conteudo}
-          onChange={(evento) => aoAlterarConteudo(evento.target.value)}
-          dica={dicaConteudo(linha.unidade)}
-          maxLength={8}
-          autoComplete="off"
-        />
-      )}
+      <div className="flex flex-wrap items-center gap-2">
+        <EtiquetaAcao
+          variante="neutra"
+          rotuloAcao={`Alterar quantidade e embalagem de ${linha.nome}`}
+          onClick={aoEditar}
+        >
+          {rotuloQuantidade(linha.quantidade)}
+        </EtiquetaAcao>
+
+        {usaConteudo(linha.unidade) && (
+          <EtiquetaAcao
+            variante="neutra"
+            rotuloAcao={`Alterar embalagem de ${linha.nome}`}
+            onClick={aoEditar}
+          >
+            {rotuloPacote(linha.conteudo, linha.unidade)}
+          </EtiquetaAcao>
+        )}
+      </div>
 
       <div className="flex items-end gap-2">
-        <div className="flex-1">
+        <div className="min-w-0 flex-1">
           <Campo
-            rotulo="Valor encontrado"
+            rotulo="Valor"
             inputMode="numeric"
             value={digitosParaCampo(valor)}
             onChange={(evento) => aoAlterarValor(evento.target.value)}
             placeholder="0,00"
-            dica="Valor pago por unidade"
             maxLength={12}
             autoComplete="off"
           />

@@ -3,9 +3,8 @@ import { describe, expect, it } from "vitest";
 import type { ItemCompra, Produto } from "../types/banco-local";
 import {
   conteudoNumerico,
-  dicaConteudo,
   montarLinhasItens,
-  rotuloEmbalagem,
+  rotuloPacote,
   rotuloQuantidade,
   rotuloSecao,
   separarSecoes,
@@ -19,18 +18,24 @@ const CONTROLE = {
   atualizado_em: "2026-01-01T00:00:00.000Z",
 };
 
-function produtoDeTeste(id: string, nome: string): Produto {
+function produtoDeTeste(
+  id: string,
+  nome: string,
+  tipoMedida: Produto["tipo_medida"] = "unidade",
+): Produto {
   return {
     id,
     nome,
-    tipo_medida: "unidade",
+    tipo_medida: tipoMedida,
     ativo: true,
     criado_em: "2026-01-01T00:00:00.000Z",
     ...CONTROLE,
   };
 }
 
-function itemDeTeste(parcial: Partial<ItemCompra> & { id: string; produto_id: string }): ItemCompra {
+function itemDeTeste(
+  parcial: Partial<ItemCompra> & { id: string; produto_id: string },
+): ItemCompra {
   return {
     compra_id: "c1",
     situacao: "pendente",
@@ -49,9 +54,9 @@ function itemDeTeste(parcial: Partial<ItemCompra> & { id: string; produto_id: st
 }
 
 const produtos = [
-  produtoDeTeste("p-arroz", "Arroz"),
-  produtoDeTeste("p-acucar", "Açúcar"),
-  produtoDeTeste("p-feijao", "Feijão"),
+  produtoDeTeste("p-arroz", "Arroz", "peso"),
+  produtoDeTeste("p-acucar", "Açúcar", "peso"),
+  produtoDeTeste("p-feijao", "Feijão", "peso"),
 ];
 
 describe("montarLinhasItens", () => {
@@ -68,13 +73,23 @@ describe("montarLinhasItens", () => {
     expect(linhas.map((linha) => linha.nome)).toEqual(["Açúcar", "Arroz", "Feijão"]);
   });
 
-  it("usa rótulo de fallback quando o produto sumiu", () => {
+  it("leva o tipo de medida do produto", () => {
+    const linhas = montarLinhasItens(
+      [itemDeTeste({ id: "i1", produto_id: "p-arroz" })],
+      produtos,
+    );
+
+    expect(linhas[0].tipoMedida).toBe("peso");
+  });
+
+  it("assume unidade quando o produto sumiu", () => {
     const linhas = montarLinhasItens(
       [itemDeTeste({ id: "i1", produto_id: "p-sumido" })],
       produtos,
     );
 
     expect(linhas[0].nome).toBe("Produto removido");
+    expect(linhas[0].tipoMedida).toBe("unidade");
   });
 
   it("leva valores gravados do item comprado", () => {
@@ -85,6 +100,8 @@ describe("montarLinhasItens", () => {
           produto_id: "p-arroz",
           situacao: "comprado",
           quantidade: 10,
+          conteudo: 1,
+          unidade: "kg",
           valor_unitario: 300,
           valor_item: 3000,
           unidade_base: "kg",
@@ -131,23 +148,24 @@ describe("separarSecoes", () => {
 });
 
 describe("rotuloQuantidade", () => {
-  it("omite a unidade quando é avulsa", () => {
-    expect(rotuloQuantidade({ quantidade: 10, unidade: "un" })).toBe("Qtd: 10");
+  it("mostra só a contagem de embalagens", () => {
+    expect(rotuloQuantidade(10)).toBe("Qtd: 10");
   });
 
-  it("inclui a unidade em peso e volume", () => {
-    expect(rotuloQuantidade({ quantidade: 2.5, unidade: "kg" })).toBe("Qtd: 2,5 kg");
-    expect(rotuloQuantidade({ quantidade: 1, unidade: "L" })).toBe("Qtd: 1 L");
+  it("aceita fração", () => {
+    expect(rotuloQuantidade(2.5)).toBe("Qtd: 2,5");
   });
 });
 
-describe("rotuloSecao", () => {
-  it("junta título e contagem", () => {
-    expect(rotuloSecao("Para comprar", 3)).toBe("Para comprar (3)");
+describe("rotuloPacote", () => {
+  it("mostra conteúdo e unidade", () => {
+    expect(rotuloPacote(1, "kg")).toBe("1 kg");
+    expect(rotuloPacote(5, "L")).toBe("5 L");
   });
 
-  it("mostra zero quando a seção está vazia", () => {
-    expect(rotuloSecao("Comprados", 0)).toBe("Comprados (0)");
+  it("formata fração com vírgula", () => {
+    expect(rotuloPacote(0.5, "kg")).toBe("0,5 kg");
+    expect(rotuloPacote(350, "ml")).toBe("350 ml");
   });
 });
 
@@ -175,24 +193,12 @@ describe("conteudoNumerico", () => {
   });
 });
 
-describe("dicaConteudo", () => {
-  it("orienta pelo tipo de medida", () => {
-    expect(dicaConteudo("g")).toContain("gramas");
-    expect(dicaConteudo("L")).toContain("litros");
+describe("rotuloSecao", () => {
+  it("junta título e contagem", () => {
+    expect(rotuloSecao("Para comprar", 3)).toBe("Para comprar (3)");
   });
 
-  it("não sugere dica para unidade avulsa", () => {
-    expect(dicaConteudo("un")).toBe("");
-  });
-});
-
-describe("rotuloEmbalagem", () => {
-  it("devolve null quando o conteúdo é 1", () => {
-    expect(rotuloEmbalagem(1, "L")).toBeNull();
-  });
-
-  it("descreve a embalagem quando passa de 1", () => {
-    expect(rotuloEmbalagem(5, "L")).toBe("Embalagem: 5 L");
-    expect(rotuloEmbalagem(0.5, "kg")).toBe("Embalagem: 0,5 kg");
+  it("mostra zero quando a seção está vazia", () => {
+    expect(rotuloSecao("Comprados", 0)).toBe("Comprados (0)");
   });
 });

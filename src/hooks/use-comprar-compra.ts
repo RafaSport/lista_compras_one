@@ -1,11 +1,12 @@
 "use client";
-/** Estado e ações para registrar o preço de um item no mercado. */
+/** Estado e ações da compra no mercado: registrar preço e ajustar item. */
 import { useState } from "react";
 
 import { conteudoNumerico, usaConteudo } from "../domain/comprar-compra";
+import { quantidadeNumerica } from "../domain/montar-compra";
 import { centavosDaDigitacao, mascararValor } from "../domain/valor-monetario";
 import { mensagemDeErro } from "../local-db/erros";
-import type { ItemCompra } from "../types/banco-local";
+import type { ItemCompra, Produto } from "../types/banco-local";
 import type { AcoesItemCompra } from "./use-dados-comprar";
 
 /** Formato consumido pelo AvisoCentral. */
@@ -13,108 +14,145 @@ type Aviso = { texto: string; chave: number };
 
 type Props = {
   acoes: AcoesItemCompra;
-  nomeDoProduto: (produtoId: string) => string;
+  produtos: Produto[];
 };
 
-export function useComprarCompra({ acoes, nomeDoProduto }: Props) {
-  // O valor digitado é guardado como dígitos, e não como texto formatado,
-  // para a máscara não depender do cursor do campo.
+export function useComprarCompra({ acoes, produtos }: Props) {
+  const produtosPorId = new Map(produtos.map((produto) => [produto.id, produto]));
+
   const [valores, definirValores] = useState<Record<string, string>>({});
-  const [conteudos, definirConteudos] = useState<Record<string, string>>({});
   const [comprandoId, definirComprandoId] = useState<string | null>(null);
   const [aviso, definirAviso] = useState<Aviso | null>(null);
 
-  function valorDoItem(itemId: string): string {
-    return valores[itemId] ?? "";
+  // Item aberto no diálogo de quantidade e embalagem.
+  const [editando, definirEditando] = useState<ItemCompra | null>(null);
+  const [quantidadeEdicao, definirQuantidadeEdicao] = useState("");
+  const [conteudoEdicao, definirConteudoEdicao] = useState("");
+  const [unidadeEdicao, definirUnidadeEdicao] = useState<ItemCompra["unidade"]>("un");
+  const [salvandoEdicao, definirSalvandoEdicao] = useState(false);
+
+  function avisar(texto: string) {
+    definirAviso({ texto, chave: Date.now() });
   }
 
-  function conteudoDoItem(item: ItemCompra): string {
-    return conteudos[item.id] ?? String(item.conteudo);
+  function nomeDoProduto(produtoId: string): string {
+    return produtosPorId.get(produtoId)?.nome ?? "produto removido";
+  }
+
+  function tipoMedidaDoProduto(produtoId: string): Produto["tipo_medida"] {
+    return produtosPorId.get(produtoId)?.tipo_medida ?? "unidade";
+  }
+
+  // O valor digitado é guardado como dígitos, e não como texto formatado,
+  // para a máscara não depender da posição do cursor.
+  function valorDoItem(itemId: string): string {
+    return valores[itemId] ?? "";
   }
 
   function alterarValor(itemId: string, texto: string) {
     definirValores((atuais) => ({ ...atuais, [itemId]: mascararValor(texto) }));
   }
 
-  function alterarConteudo(itemId: string, texto: string) {
-    definirConteudos((atuais) => ({ ...atuais, [itemId]: texto.replace(/[^\d,.]/g, "") }));
-  }
-
-  function podeComprar(item: ItemCompra): boolean {
-    const centavos = centavosDaDigitacao(valorDoItem(item.id));
-    if (centavos === null || centavos <= 0) return false;
-    if (!usaConteudo(item.unidade)) return true;
-
-    return conteudoNumerico(conteudoDoItem(item)) !== null;
-  }
-
-  function limparItem(itemId: string) {
+  function limparValor(itemId: string) {
     definirValores((atuais) => {
       const proximos = { ...atuais };
       delete proximos[itemId];
       return proximos;
     });
-    definirConteudos((atuais) => {
-      const proximos = { ...atuais };
-      delete proximos[itemId];
-      return proximos;
-    });
+  }
+
+  function podeComprar(item: ItemCompra): boolean {
+    const centavos = centavosDaDigitacao(valorDoItem(item.id));
+    if (centavos === null || centavos <= 0) return false;
+
+    // Com conteúdo zero o preço por unidade base seria divisão por zero.
+    return item.conteudo > 0;
   }
 
   async function comprar(item: ItemCompra) {
     const centavos = centavosDaDigitacao(valorDoItem(item.id));
     if (centavos === null || centavos <= 0) {
-      definirAviso({
-        texto: `Informe o valor pago em ${nomeDoProduto(item.produto_id)}.`,
-        chave: Date.now(),
-      });
+      avisar(`Informe o valor pago em ${nomeDoProduto(item.produto_id)}.`);
       return;
     }
 
     definirComprandoId(item.id);
-
     try {
-      if (usaConteudo(item.unidade)) {
-        const conteudo = conteudoNumerico(conteudoDoItem(item));
-        if (conteudo === null) throw new Error("Informe o conteúdo da embalagem.");
-
-        // O preço por unidade base é calculado a partir do conteúdo já gravado,
-        // então ele precisa ser atualizado antes de registrar a compra.
-        if (conteudo !== item.conteudo) {
-          await acoes.atualizar({
-            id: item.id,
-            dados: {
-              quantidade: item.quantidade,
-              unidade: item.unidade,
-              embalagem: item.embalagem,
-              conteudo,
-              marca: item.marca,
-              observacao: item.observacao,
-            },
-          });
-        }
-      }
-
       await acoes.comprar({ itemId: item.id, valorUnitario: centavos });
-      limparItem(item.id);
+      limparValor(item.id);
     } catch (causa) {
-      definirAviso({
-        texto: mensagemDeErro(causa, "Não foi possível registrar o preço do item."),
-        chave: Date.now(),
-      });
+      avisar(mensagemDeErro(causa, "Não foi possível registrar o preço do item."));
     } finally {
       definirComprandoId(null);
     }
   }
 
-  return {
+  function abrirEdicao(item: ItemCompra) {
+    definirEditando(item);
+    definirQuantidadeEdicao(String(item.quantidade));
+    definirConteudoEdicao(String(item.conteudo));
+    definirUnidadeEdicao(item.unidade);
+  }
+
+  function fecharEdicao() {
+    if (salvandoEdicao) return;
+    definirEditando(null);
+  }
+
+  async function confirmarEdicao() {
+    if (!editando) return;
+
+    const quantidade = quantidadeNumerica(quantidadeEdicao);
+    if (quantidade === null) {
+      avisar("Informe uma quantidade maior que zero.");
+      return;
+    }
+
+    const conteudo = usaConteudo(unidadeEdicao) ? conteudoNumerico(conteudoEdicao) : 1;
+    if (conteudo === null) {
+      avisar("Informe o tamanho da embalagem.");
+      return;
+    }
+
+    definirSalvandoEdicao(true);
+    try {
+      await acoes.atualizar({
+        id: editando.id,
+        dados: {
+          quantidade,
+          unidade: unidadeEdicao,
+          embalagem: editando.embalagem,
+          conteudo,
+          marca: editando.marca,
+          observacao: editando.observacao,
+        },
+      });
+      definirEditando(null);
+    } catch (causa) {
+      avisar(mensagemDeErro(causa, "Não foi possível alterar o item."));
+    } finally {
+      definirSalvandoEdicao(false);
+    }
+  }
+
+    return {
     valorDoItem,
-    conteudoDoItem,
     alterarValor,
-    alterarConteudo,
     podeComprar,
     comprar,
     comprandoId,
+    abrirEdicao,
+    editando,
+    tipoMedidaDoProduto,
+    quantidadeEdicao,
+    conteudoEdicao,
+    unidadeEdicao,
+    alterarQuantidadeEdicao: definirQuantidadeEdicao,
+    alterarConteudoEdicao: definirConteudoEdicao,
+    alterarUnidadeEdicao: definirUnidadeEdicao,
+    confirmarEdicao,
+    fecharEdicao,
+    salvandoEdicao,
     aviso,
     fecharAviso: () => definirAviso(null),
   };
