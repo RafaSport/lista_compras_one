@@ -24,9 +24,7 @@ const CONTROLE = {
 
 // Assinatura estreita de propósito: o teste só varia o que importa,
 // e nada fica sobrescrito por spread depois.
-function produtoDeTeste(
-  parcial: Pick<Produto, "nome" | "tipo_medida"> & { id?: string },
-): Produto {
+function produtoDeTeste(parcial: Pick<Produto, "nome" | "tipo_medida"> & { id?: string }): Produto {
   return {
     id: parcial.id ?? "produto-1",
     nome: parcial.nome,
@@ -177,5 +175,59 @@ describe("valoresIniciaisDoItem", () => {
   it("deixa a descrição vazia quando o produto não está disponível", () => {
     const item = itemDeTeste({ produto_id: "p-inexistente" });
     expect(valoresIniciaisDoItem(item, produtos).descricao).toBe("");
+  });
+});
+
+describe("itemJaEstaNaLista com unidade", () => {
+  const produtos: Produto[] = [
+    {
+      id: "p-un",
+      nome: "Macarrão",
+      tipo_medida: "unidade",
+      ativo: true,
+      criado_em: "2026-01-01T00:00:00.000Z",
+      versao: 1,
+      estado_sincronizacao: "sincronizado",
+      excluido_em: null,
+      atualizado_em: "2026-01-01T00:00:00.000Z",
+    },
+    {
+      id: "p-kg",
+      nome: "Arroz",
+      tipo_medida: "peso",
+      ativo: true,
+      criado_em: "2026-01-01T00:00:00.000Z",
+      versao: 1,
+      estado_sincronizacao: "sincronizado",
+      excluido_em: null,
+      atualizado_em: "2026-01-01T00:00:00.000Z",
+    },
+  ];
+
+  const itens = [
+    {
+      id: "i1",
+      tipo_lista_id: "l1",
+      produto_id: "p-un",
+      quantidade_padrao: 1,
+      unidade_padrao: "un" as const,
+      criado_em: "2026-01-01T00:00:00.000Z",
+      versao: 1,
+      estado_sincronizacao: "sincronizado" as const,
+      excluido_em: null,
+      atualizado_em: "2026-01-01T00:00:00.000Z",
+    },
+  ];
+
+  it("não considera duplicado o mesmo nome com medida diferente", () => {
+    expect(itemJaEstaNaLista(itens, produtos, "Macarrão", undefined, "kg")).toBe(false);
+  });
+
+  it("considera duplicado o mesmo nome com a mesma medida", () => {
+    expect(itemJaEstaNaLista(itens, produtos, "Macarrão", undefined, "un")).toBe(true);
+  });
+
+  it("mantém o comportamento antigo quando a unidade não é informada", () => {
+    expect(itemJaEstaNaLista(itens, produtos, "Macarrão")).toBe(true);
   });
 });

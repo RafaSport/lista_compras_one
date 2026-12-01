@@ -69,21 +69,30 @@ export function produtoCorrespondente(
 /**
  * A lista não aceita o mesmo produto duas vezes (índice único do banco).
  * `ignorarItemId` libera a edição: o próprio item não conta como duplicado.
+ * `unidade` alinha a checagem com `produtoCorrespondente`: o mesmo nome com
+ * medida diferente é outro produto, e portanto não é item duplicado.
  */
 export function itemJaEstaNaLista(
   itens: ItemLista[],
   produtos: Produto[],
   nome: string,
   ignorarItemId?: string,
+  unidade?: Unidade,
 ): boolean {
   const alvo = normalizarNomeProduto(nome);
-  const nomePorProduto = new Map(
-    produtos.map((produto) => [produto.id, normalizarNomeProduto(produto.nome)]),
-  );
+  const tipoAlvo = unidade ? tipoMedidaDaUnidade(unidade) : null;
+  const produtoPorId = new Map(produtos.map((produto) => [produto.id, produto]));
 
-  return itens.some(
-    (item) => item.id !== ignorarItemId && nomePorProduto.get(item.produto_id) === alvo,
-  );
+  return itens.some((item) => {
+    if (item.id === ignorarItemId) return false;
+
+    const produto = produtoPorId.get(item.produto_id);
+    if (!produto) return false;
+    if (normalizarNomeProduto(produto.nome) !== alvo) return false;
+
+    // Sem unidade informada, mantém o comportamento antigo (só o nome).
+    return tipoAlvo === null || produto.tipo_medida === tipoAlvo;
+  });
 }
 
 /** Preenche o formulário com o item existente; sem item, devolve os valores iniciais. */
