@@ -8,3 +8,8 @@ export function formatarReais(centavos: number): string {
     currency: "BRL",
   });
 }
+
+/** Igual a formatarReais, mas mostra traço quando ainda não há valor. */
+export function formatarReaisOuTraco(centavos: number | null): string {
+  return centavos === null ? "-" : formatarReais(centavos);
+}

@@ -1,6 +1,7 @@
 "use client";
 
 import { CardTotalCompra } from "@/components/compras/card-total-compra";
+import { ItensDaCompra } from "@/components/compras/itens-da-compra";
 import { Erro, Esqueleto } from "@/components/states";
 import { CabecalhoTela } from "@/components/ui/cabecalho-tela";
 import { LinkTexto } from "@/components/ui/link-texto";
@@ -77,6 +78,8 @@ function ConteudoComprar({ usuarioId, compraId }: { usuarioId: string; compraId:
       />
 
       <CardTotalCompra resumo={dados.resumo} />
+
+      <ItensDaCompra itensCompra={dados.itensCompra} produtos={dados.produtos} />
     </div>
   );
 }

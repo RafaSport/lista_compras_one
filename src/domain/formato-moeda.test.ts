@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { formatarReais } from "./formato-moeda";
+import { formatarReais, formatarReaisOuTraco } from "./formato-moeda";
 
 describe("formatarReais", () => {
   it("converte centavos em reais", () => {
@@ -15,5 +15,19 @@ describe("formatarReais", () => {
 
   it("lida com valores grandes", () => {
     expect(formatarReais(73116)).toMatch(/731,16/);
+  });
+});
+
+describe("formatarReaisOuTraco", () => {
+  it("formata quando há valor", () => {
+    expect(formatarReaisOuTraco(3000)).toMatch(/^R\$\s?30,00$/);
+  });
+
+  it("mostra traço sem valor", () => {
+    expect(formatarReaisOuTraco(null)).toBe("-");
+  });
+
+  it("formata zero como valor, não como ausência", () => {
+    expect(formatarReaisOuTraco(0)).toMatch(/^R\$\s?0,00$/);
   });
 });
