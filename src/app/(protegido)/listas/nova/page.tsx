@@ -6,13 +6,12 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { useTiposLista } from "@/hooks/use-tipos-lista";
 import { useEscritaTiposLista } from "@/hooks/use-escrita-tipos-lista";
-import { useEstadoInicial } from "@/hooks/use-estado-inicial";
 import { Formulario } from "@/components/forms/formulario";
 import { Campo } from "@/components/forms/campo";
 import { SeletorCor } from "@/components/ui/seletor-cor";
 import { Botao } from "@/components/ui/botao";
 import { tipoListaSchema } from "@/schemas/cadastros";
-import type { CorLista } from "@/types/banco-local";
+import type { CorLista, TipoLista } from "@/types/banco-local";
 
 // Tela de criação e edição de lista.
 // Com ?id=<listaId> na URL, o formulário entra em modo de edição.
@@ -32,42 +31,59 @@ export default function PaginaNovaLista() {
     );
   }
 
-  return <FormularioLista usuarioId={usuarioId} />;
+  return <CarregarLista usuarioId={usuarioId} />;
 }
 
-function FormularioLista({ usuarioId }: { usuarioId: string }) {
-  const router = useRouter();
+// Resolve a lista alvo antes de montar o formulário.
+// O formulário só nasce com os dados prontos, então o estado inicial é correto.
+function CarregarLista({ usuarioId }: { usuarioId: string }) {
   const parametros = useSearchParams();
   const listaId = parametros.get("id");
   const editando = listaId !== null;
 
-  // Leitura reativa apenas para carregar os valores em modo de edição.
   const { dados: tiposLista, carregando } = useTiposLista(usuarioId);
+  const listaAtual = editando ? (tiposLista.find((item) => item.id === listaId) ?? null) : null;
+
+  if (editando && carregando) {
+    return <p className="text-muted-foreground text-sm">Carregando...</p>;
+  }
+
+  if (editando && !listaAtual) {
+    return (
+      <div className="flex flex-col gap-3">
+        <p className="text-foreground text-sm font-medium">Lista não encontrada</p>
+        <Link href="/listas">
+          <Botao variante="secundario" tamanho="sm">
+            Voltar para listas
+          </Botao>
+        </Link>
+      </div>
+    );
+  }
+
+  // A key garante instância nova por lista. Sem ela, navegar de ?id=A para ?id=B
+  // reaproveita o componente e o estado inicial nunca recalcula.
+  return <FormularioLista key={listaId ?? "nova"} usuarioId={usuarioId} lista={listaAtual} />;
+}
+
+type Props = {
+  usuarioId: string;
+  /** Lista em edição, ou null no cadastro novo. */
+  lista: TipoLista | null;
+};
+
+function FormularioLista({ usuarioId, lista }: Props) {
+  const router = useRouter();
   // Escrita sem inscrição reativa: não segura a navegação.
   const { criar, atualizar } = useEscritaTiposLista(usuarioId);
 
-  const listaAtual = editando ? (tiposLista.find((item) => item.id === listaId) ?? null) : null;
+  const editando = lista !== null;
 
-  const [nome, definirNome] = useState("");
-  const [cor, definirCor] = useState<CorLista | null>(null);
-  const [preenchido, definirPreenchido] = useState(false);
+  // Estado inicial derivado do que já está carregado, na própria montagem.
+  const [nome, definirNome] = useState(() => lista?.nome ?? "");
+  const [cor, definirCor] = useState<CorLista | null>(() => lista?.cor ?? null);
   const [erro, definirErro] = useState<string | null>(null);
   const [salvando, definirSalvando] = useState(false);
-
-  // Devolve o formulário ao estado inicial ao sair da tela.
-  useEstadoInicial(() => {
-    definirNome("");
-    definirCor(null);
-    definirErro(null);
-    definirSalvando(false);
-  });
-
-  // Preenche uma única vez, quando a lista chega do banco.
-  if (editando && listaAtual && !preenchido) {
-    definirNome(listaAtual.nome);
-    definirCor(listaAtual.cor ?? null);
-    definirPreenchido(true);
-  }
 
   const validacao = tipoListaSchema.safeParse({ nome, cor: cor ?? undefined });
   const podeSalvar = validacao.success && !salvando;
@@ -83,8 +99,8 @@ function FormularioLista({ usuarioId }: { usuarioId: string }) {
     definirErro(null);
 
     try {
-      if (editando && listaId) {
-        await atualizar({ id: listaId, dados: validacao.data });
+      if (lista) {
+        await atualizar({ id: lista.id, dados: validacao.data });
       } else {
         await criar(validacao.data);
       }
@@ -94,23 +110,6 @@ function FormularioLista({ usuarioId }: { usuarioId: string }) {
       definirErro(causa instanceof Error ? causa.message : "Não foi possível salvar a lista.");
       definirSalvando(false);
     }
-  }
-
-  if (editando && carregando) {
-    return <p className="text-muted-foreground text-sm">Carregando...</p>;
-  }
-
-  if (editando && !carregando && !listaAtual) {
-    return (
-      <div className="flex flex-col gap-3">
-        <p className="text-foreground text-sm font-medium">Lista não encontrada</p>
-        <Link href="/listas">
-          <Botao variante="secundario" tamanho="sm">
-            Voltar para listas
-          </Botao>
-        </Link>
-      </div>
-    );
   }
 
   return (
