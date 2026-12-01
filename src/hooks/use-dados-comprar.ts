@@ -1,13 +1,30 @@
 "use client";
-/** Reúne o que a tela de compra no mercado precisa exibir. */
+/** Reúne o que a tela de compra no mercado precisa exibir e alterar. */
 import { resumirItens, type ResumoItensCompra } from "../domain/resumo-compras";
-import type { Compra, ItemCompra, ItemLista, Produto } from "../types/banco-local";
+import type {
+  Atualizacao,
+  Compra,
+  CompraDeItem,
+  DadosItemCompra,
+  IdentificadorItemCompra,
+  ItemCompra,
+  ItemLista,
+  Produto,
+} from "../types/banco-local";
 import { useCompras } from "./use-compras";
 import { useItensCompra } from "./use-itens-compra";
 import { useItensLista } from "./use-itens-lista";
 import { useProdutos } from "./use-produtos";
 import { useSupermercados } from "./use-supermercados";
 import { useTiposLista } from "./use-tipos-lista";
+
+/** Ações de escrita dos itens, expostas para a tela não abrir outra consulta. */
+export type AcoesItemCompra = {
+  comprar: (entrada: CompraDeItem) => Promise<unknown>;
+  atualizar: (entrada: Atualizacao<DadosItemCompra>) => Promise<unknown>;
+  desfazer: (entrada: IdentificadorItemCompra) => Promise<unknown>;
+  excluir: (entrada: IdentificadorItemCompra) => Promise<unknown>;
+};
 
 export type DadosComprar = {
   carregando: boolean;
@@ -20,6 +37,7 @@ export type DadosComprar = {
   resumo: ResumoItensCompra;
   nomeLista: string;
   nomeMercado: string;
+  acoes: AcoesItemCompra;
 };
 
 export function useDadosComprar(usuarioId: string, compraId: string): DadosComprar {
@@ -56,5 +74,11 @@ export function useDadosComprar(usuarioId: string, compraId: string): DadosCompr
     nomeMercado:
       mercados.dados.find((mercado) => mercado.id === compra?.supermercado_id)?.nome ??
       "Supermercado removido",
+    acoes: {
+      comprar: itensCompra.comprar,
+      atualizar: itensCompra.atualizar,
+      desfazer: itensCompra.desfazer,
+      excluir: itensCompra.excluir,
+    },
   };
 }

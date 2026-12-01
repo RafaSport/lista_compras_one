@@ -2,10 +2,14 @@ import { describe, expect, it } from "vitest";
 
 import type { ItemCompra, Produto } from "../types/banco-local";
 import {
+  conteudoNumerico,
+  dicaConteudo,
   montarLinhasItens,
+  rotuloEmbalagem,
   rotuloQuantidade,
   rotuloSecao,
   separarSecoes,
+  usaConteudo,
 } from "./comprar-compra";
 
 const CONTROLE = {
@@ -144,5 +148,51 @@ describe("rotuloSecao", () => {
 
   it("mostra zero quando a seção está vazia", () => {
     expect(rotuloSecao("Comprados", 0)).toBe("Comprados (0)");
+  });
+});
+
+describe("usaConteudo", () => {
+  it("esconde para unidade avulsa", () => {
+    expect(usaConteudo("un")).toBe(false);
+  });
+
+  it("mostra para peso e volume", () => {
+    expect(usaConteudo("kg")).toBe(true);
+    expect(usaConteudo("ml")).toBe(true);
+  });
+});
+
+describe("conteudoNumerico", () => {
+  it("aceita inteiro e decimal com vírgula", () => {
+    expect(conteudoNumerico("500")).toBe(500);
+    expect(conteudoNumerico("0,5")).toBe(0.5);
+  });
+
+  it("recusa vazio, zero e texto", () => {
+    expect(conteudoNumerico("")).toBeNull();
+    expect(conteudoNumerico("0")).toBeNull();
+    expect(conteudoNumerico("abc")).toBeNull();
+  });
+});
+
+describe("dicaConteudo", () => {
+  it("orienta pelo tipo de medida", () => {
+    expect(dicaConteudo("g")).toContain("gramas");
+    expect(dicaConteudo("L")).toContain("litros");
+  });
+
+  it("não sugere dica para unidade avulsa", () => {
+    expect(dicaConteudo("un")).toBe("");
+  });
+});
+
+describe("rotuloEmbalagem", () => {
+  it("devolve null quando o conteúdo é 1", () => {
+    expect(rotuloEmbalagem(1, "L")).toBeNull();
+  });
+
+  it("descreve a embalagem quando passa de 1", () => {
+    expect(rotuloEmbalagem(5, "L")).toBe("Embalagem: 5 L");
+    expect(rotuloEmbalagem(0.5, "kg")).toBe("Embalagem: 0,5 kg");
   });
 });

@@ -76,3 +76,35 @@ export function rotuloQuantidade(
 export function rotuloSecao(titulo: string, quantidade: number): string {
   return `${titulo} (${quantidade})`;
 }
+
+type Unidade = ItemCompra["unidade"];
+
+/** Conteúdo da embalagem só faz sentido em produto medido por peso ou volume. */
+export function usaConteudo(unidade: Unidade): boolean {
+  return unidade !== "un";
+}
+
+const DICA_CONTEUDO: Record<Exclude<Unidade, "un">, string> = {
+  kg: "Peso da embalagem em kg. Ex.: 5 para um pacote de 5 kg.",
+  g: "Peso da embalagem em gramas. Ex.: 500 para um pacote de 500 g.",
+  L: "Volume da embalagem em litros. Ex.: 2 para um galão de 2 L.",
+  ml: "Volume da embalagem em ml. Ex.: 350 para uma lata de 350 ml.",
+};
+
+export function dicaConteudo(unidade: Unidade): string {
+  return unidade === "un" ? "" : DICA_CONTEUDO[unidade];
+}
+
+/** Converte o conteúdo digitado em número positivo. Aceita vírgula. */
+export function conteudoNumerico(valor: string): number | null {
+  const numero = Number(valor.trim().replace(",", "."));
+  return Number.isFinite(numero) && numero > 0 ? numero : null;
+}
+
+/** Texto da etiqueta de embalagem, ou null quando o conteúdo é 1. */
+export function rotuloEmbalagem(conteudo: number, unidade: Unidade): string | null {
+  if (conteudo === 1) return null;
+
+  const valor = conteudo.toLocaleString("pt-BR", { maximumFractionDigits: 3 });
+  return `Embalagem: ${valor} ${unidade}`;
+}

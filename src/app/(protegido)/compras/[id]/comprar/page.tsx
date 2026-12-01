@@ -79,7 +79,11 @@ function ConteudoComprar({ usuarioId, compraId }: { usuarioId: string; compraId:
 
       <CardTotalCompra resumo={dados.resumo} />
 
-      <ItensDaCompra itensCompra={dados.itensCompra} produtos={dados.produtos} />
+      <ItensDaCompra
+        itensCompra={dados.itensCompra}
+        produtos={dados.produtos}
+        acoes={dados.acoes}
+      />
     </div>
   );
 }
