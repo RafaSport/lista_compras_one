@@ -100,15 +100,26 @@ export function useFormularioItem(dados: DadosFormularioItem) {
    * a mesma medida; só cria quando não existe. Nunca renomeia um produto
    * existente, porque ele é compartilhado com as outras listas.
    */
-  async function resolverProdutoId(nome: string): Promise<string> {
+    async function resolverProdutoId(nome: string): Promise<string> {
     const existente = produtoCorrespondente(produtos, nome, valores.unidade);
     if (existente) return existente.id;
 
-    const criado = await dados.criarProduto({
-      nome,
-      tipoMedida: tipoMedidaDaUnidade(valores.unidade),
-    });
-    return criado.id;
+    try {
+      const criado = await dados.criarProduto({
+        nome,
+        tipoMedida: tipoMedidaDaUnidade(valores.unidade),
+      });
+      return criado.id;
+    } catch (causa) {
+      // Conflito de produto não é item duplicado. Traduzir aqui evita que a
+      // tela mande o usuário procurar o problema na lista, onde ele não está.
+      if (ehDuplicidade(causa)) {
+        throw new Error(
+          `Não foi possível cadastrar "${nome}": já existe um produto com esse nome e essa medida.`,
+        );
+      }
+      throw causa;
+    }
   }
 
   /** Valida, barra duplicidade e abre a confirmação. */

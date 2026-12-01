@@ -32,6 +32,16 @@ const ESQUEMA_VERSAO_2 = {
     "id,situacao,supermercado_id,tipo_lista_id,[supermercado_id+tipo_lista_id],salva_em,atualizado_em,criada_em",
 } as const;
 
+/**
+ * Versão 3: o nome do produto deixa de ser único sozinho.
+ * A identidade passa a ser nome + tipo de medida, como produtoCorrespondente
+ * e itemJaEstaNaLista já assumem. Sem isso, "Macarrão" em un impede
+ * "Macarrão" em kg, e o erro chega à tela como item duplicado.
+ */
+const ESQUEMA_VERSAO_3 = {
+  produtos: "id,&[nome+tipo_medida],tipo_medida,atualizado_em",
+} as const;
+
 export class BancoLocal extends Dexie {
   supermercados!: Table<Supermercado, string>;
   tipos_lista!: Table<TipoLista, string>;
@@ -46,5 +56,6 @@ export class BancoLocal extends Dexie {
     super(nome);
     this.version(1).stores(ESQUEMA_INICIAL);
     this.version(2).stores(ESQUEMA_VERSAO_2);
+    this.version(3).stores(ESQUEMA_VERSAO_3);
   }
 }
