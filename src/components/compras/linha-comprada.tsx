@@ -2,11 +2,11 @@
 
 import { Cartao } from "@/components/ui/cartao";
 import { Etiqueta } from "@/components/ui/etiqueta";
-import { rotuloQuantidade, type LinhaItemCompra } from "@/domain/comprar-compra";
+import { rotuloPacote, rotuloQuantidade, type LinhaItemCompra } from "@/domain/comprar-compra";
 import { formatarReais, formatarReaisOuTraco } from "@/domain/formato-moeda";
 
 // Item já comprado. O cartão fica mais apagado para separar visualmente
-// do que ainda falta pegar. As etiquetas de último preço e média entram no passo 4.
+// do que ainda falta pegar.
 export function LinhaComprada({ linha }: { linha: LinhaItemCompra }) {
   const precoUnidade =
     linha.precoUnidadeBase === null || linha.unidadeBase === null
@@ -19,7 +19,8 @@ export function LinhaComprada({ linha }: { linha: LinhaItemCompra }) {
         <span className="text-card-foreground truncate text-sm font-medium">{linha.nome}</span>
 
         <div className="flex flex-wrap items-center gap-1.5">
-          <Etiqueta variante="sucesso">{rotuloQuantidade(linha)}</Etiqueta>
+          <Etiqueta variante="sucesso">{rotuloQuantidade(linha.quantidade)}</Etiqueta>
+          <Etiqueta variante="neutra">{rotuloPacote(linha.conteudo, linha.unidade)}</Etiqueta>
           {precoUnidade && <Etiqueta variante="info">{precoUnidade}</Etiqueta>}
         </div>
       </div>

@@ -4,7 +4,7 @@ import { Campo } from "@/components/forms/campo";
 import { Botao } from "@/components/ui/botao";
 import { Cartao } from "@/components/ui/cartao";
 import { Etiqueta, EtiquetaAcao } from "@/components/ui/etiqueta";
-import { rotuloPacote, rotuloQuantidade, usaConteudo, type LinhaItemCompra } from "@/domain/comprar-compra";
+import { rotuloPacote, rotuloQuantidade, type LinhaItemCompra } from "@/domain/comprar-compra";
 import { digitosParaCampo } from "@/domain/valor-monetario";
 
 type Props = {
@@ -47,15 +47,13 @@ export function LinhaPendente({
           {rotuloQuantidade(linha.quantidade)}
         </EtiquetaAcao>
 
-        {usaConteudo(linha.unidade) && (
-          <EtiquetaAcao
-            variante="neutra"
-            rotuloAcao={`Alterar embalagem de ${linha.nome}`}
-            onClick={aoEditar}
-          >
-            {rotuloPacote(linha.conteudo, linha.unidade)}
-          </EtiquetaAcao>
-        )}
+        <EtiquetaAcao
+          variante="neutra"
+          rotuloAcao={`Alterar embalagem de ${linha.nome}`}
+          onClick={aoEditar}
+        >
+          {rotuloPacote(linha.conteudo, linha.unidade)}
+        </EtiquetaAcao>
       </div>
 
       <div className="flex items-end gap-2">
