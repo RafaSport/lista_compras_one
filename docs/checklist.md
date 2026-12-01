@@ -183,22 +183,54 @@
 
 ## 9. Telas
 
+### 9.1 Concluídas
+
 - [x] `/login`
 - [x] `/cadastro`
-- [x] `/inicio`
-- [x] `/listas` e `/listas/nova`
-- [?] `/compras` e `/compras/nova`
-- [?] `/compras/[id]/montar`
-- [?] `/compras/[id]/comprar`
-- [?] `/compras/[id]/fechamento`
-- [?] `/historico` e `/historico/[id]`
-- [?] `/cadastros`, `/cadastros/produtos`, `/cadastros/supermercados`, `/cadastros/tipos-lista`
-- [?] `/comparar`
-- [?] `/estatisticas`
-- [ ] `/pendentes`
-- [?] Regra de entrada por código da compra: `em_montagem` vai para montar, `em_aberto` vai para comprar, `finalizada` fica no detalhe
-- [?] Barra inferior com cinco atalhos: Início, Nova compra, Histórico, Comparar, Cadastros
-- [?] Toda tela que busca dados trata os quatro estados: carregando, vazio, erro e sucesso
+- [x] `/listas/[id]` — única tela com os quatro estados completos (Esqueleto, Vazio, Erro, sucesso)
+- [x] `/listas/[id]/novo` — cadastro e edição de item via `?id=`, com aviso central
+- [x] `/cadastros/tipos-lista` — rota eliminada; tipos de lista vivem em `/listas`
+
+### 9.2 Funcionais, faltam estados de tela
+
+- [ ] `/inicio` — 120 linhas; exibe "Carregando..." em texto cru, sem `Esqueleto`, `Vazio` e `Erro`
+- [ ] `/listas` — 156 linhas; exibe "Carregando..." em texto cru
+- [ ] `/listas/nova` — 147 linhas; exibe "Carregando..." em texto cru
+
+### 9.3 A construir (hoje são stubs de 9 linhas)
+
+- [x] `/compras` — seções por situação, progresso, valor parcial, excluir; botão Nova leva a `/compras/nova`
+- [x] `/compras/nova`
+- [x] `/compras/[id]/montar` — seleção de itens, quantidade ajustável, resumo e envio ao mercado
+- [ ] `/compras/[id]/comprar`
+- [ ] `/compras/[id]/fechamento`
+- [ ] `/historico`
+- [ ] `/historico/[id]`
+- [ ] `/cadastros`
+- [ ] `/cadastros/produtos`
+- [ ] `/cadastros/supermercados`
+- [ ] `/comparar`
+- [ ] `/estatisticas`
+
+### 9.4 Ausentes
+
+- [ ] `/pendentes` — depende de `GET /api/sincronizacao`
+
+### 9.5 Regras transversais
+
+- [x] Barra inferior com cinco atalhos: Início, Listas, Compras, Histórico, Estatísticas
+- [ ] Regra de entrada por código da compra: `em_montagem` → montar, `em_aberto` → comprar, `finalizada` → detalhe
+- [ ] Toda tela que busca dados trata os quatro estados: carregando, vazio, erro e sucesso
+
+### 9.6 Resumo
+
+| Estado                      | Telas  |
+| --------------------------- | ------ |
+| Concluídas                  | 4      |
+| Funcionais, a polir estados | 3      |
+| Stubs a construir           | 13     |
+| Ausentes                    | 1      |
+| **Total**                   | **21** |
 
 ---
 
@@ -245,14 +277,17 @@
 
 ## 13. Divergências conhecidas
 
-| Item                     | Documento diz                     | Código faz                          |
-| ------------------------ | --------------------------------- | ----------------------------------- |
-| Duração da sessão        | 50 dias (RNF04)                   | 8 horas em `src/auth.ts`            |
-| Código de convite        | Obrigatório no cadastro           | Removido por decisão do usuário     |
-| Marcador de sessão local | Obrigatório (seção 5.2)           | Não existe                          |
-| Tela `/pendentes`        | Existe na navegação               | Não existe                          |
-| `GET /api/sincronizacao` | Existe na arquitetura             | Não existe                          |
-| PWA instalável           | Manifest, ícones e service worker | Só SVGs padrão do Next em `public/` |
+| Item                     | Documento diz                                | Código faz                                    |
+| ------------------------ | -------------------------------------------- | --------------------------------------------- |
+| Duração da sessão        | 50 dias (RNF04)                              | 8 horas em `src/auth.ts`                      |
+| Código de convite        | Obrigatório no cadastro                      | Removido por decisão do usuário               |
+| Marcador de sessão local | Obrigatório (seção 5.2)                      | Não existe                                    |
+| Tela `/pendentes`        | Existe na arquitetura de sincronização       | Não existe                                    |
+| `GET /api/sincronizacao` | Existe na arquitetura                        | Não existe                                    |
+| PWA instalável           | Manifest, ícones e service worker            | Só SVGs padrão do Next em `public/`           |
+| Itens da lista padrão    | `/cadastros/tipos-lista/[tipoListaId]/itens` | `/listas/[id]`                                |
+| Tela inicial             | `/` como Início                              | `/inicio` autenticado; `/` é a página pública |
+| Menu de cadastros        | Inclui Tipos de lista                        | Tipos de lista ficam em `/listas`             |
 
 ---
 

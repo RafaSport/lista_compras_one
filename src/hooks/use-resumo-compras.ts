@@ -16,13 +16,10 @@ export function useResumoCompras(usuarioId: string, compraIds: string[]) {
   // dependência estável, evitando reabrir a consulta sem necessidade.
   const chave = compraIds.join(",");
 
-  const consulta = useConsultaReativa<Record<string, ResumoItensCompra>>(
-    () => {
-      if (!banco || !chave) return Promise.resolve(VAZIO);
-      return resumirItensDeCompras(banco, chave.split(","));
-    },
-    [banco, chave],
-  );
+  const consulta = useConsultaReativa<Record<string, ResumoItensCompra>>(() => {
+    if (!banco || !chave) return Promise.resolve(VAZIO);
+    return resumirItensDeCompras(banco, chave.split(","));
+  }, [banco, chave]);
 
   return {
     ...consulta,

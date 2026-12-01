@@ -5,8 +5,7 @@ import "fake-indexeddb/auto";
 import Dexie from "dexie";
 import { describe, expect, it } from "vitest";
 
-import { BancoLocal } from "./esquema";
-import { ESQUEMA_INICIAL } from "./esquema";
+import { BancoLocal, ESQUEMA_INICIAL } from "./esquema";
 
 describe("esquema inicial do Dexie", () => {
   it("declara a versão inicial e as tabelas previstas para o aparelho", () => {
@@ -22,8 +21,8 @@ describe("esquema inicial do Dexie", () => {
     ]);
   });
 
-  it("mantém a versão 1 e abre a versão atual 2", () => {
-    expect(new BancoLocal("teste-versao").verno).toBe(2);
+  it("mantém a versão 1 e abre a versão atual 3", () => {
+    expect(new BancoLocal("teste-versao").verno).toBe(3);
     expect(ESQUEMA_INICIAL.compras).not.toContain("criada_em");
   });
 

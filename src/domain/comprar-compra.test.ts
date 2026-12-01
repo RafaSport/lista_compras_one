@@ -74,19 +74,13 @@ describe("montarLinhasItens", () => {
   });
 
   it("leva o tipo de medida do produto", () => {
-    const linhas = montarLinhasItens(
-      [itemDeTeste({ id: "i1", produto_id: "p-arroz" })],
-      produtos,
-    );
+    const linhas = montarLinhasItens([itemDeTeste({ id: "i1", produto_id: "p-arroz" })], produtos);
 
     expect(linhas[0].tipoMedida).toBe("peso");
   });
 
   it("assume unidade quando o produto sumiu", () => {
-    const linhas = montarLinhasItens(
-      [itemDeTeste({ id: "i1", produto_id: "p-sumido" })],
-      produtos,
-    );
+    const linhas = montarLinhasItens([itemDeTeste({ id: "i1", produto_id: "p-sumido" })], produtos);
 
     expect(linhas[0].nome).toBe("Produto removido");
     expect(linhas[0].tipoMedida).toBe("unidade");

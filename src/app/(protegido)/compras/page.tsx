@@ -13,7 +13,7 @@ import { useTiposLista } from "@/hooks/use-tipos-lista";
 import { mensagemDeErro } from "@/local-db/erros";
 import type { CorLista } from "@/types/banco-local";
 import { useSession } from "next-auth/react";
-import { useRouter } from "next/router";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 // Tela de compras em andamento (RF06, RF07).
@@ -68,7 +68,7 @@ function ConteudoCompras({ usuarioId }: { usuarioId: string }) {
 
   const router = useRouter();
 
-    function irParaNovaCompra() {
+  function irParaNovaCompra() {
     router.push("/compras/nova");
   }
 

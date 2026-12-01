@@ -39,7 +39,5 @@ function ConteudoNovoItem() {
     );
   }
 
-  return (
-    <FormularioItem usuarioId={usuarioId} tipoListaId={tipoListaId} itemId={itemId} />
-  );
+  return <FormularioItem usuarioId={usuarioId} tipoListaId={tipoListaId} itemId={itemId} />;
 }

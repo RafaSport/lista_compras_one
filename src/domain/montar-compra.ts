@@ -18,7 +18,8 @@ const colador = new Intl.Collator("pt-BR", { sensitivity: "base", numeric: true 
 
 /**
  * Monta uma linha por item padrão da lista, ordenada por nome.
- * A presença na compra é o que define se a linha começa marcada.
+ * A montagem sempre começa sem nada marcado: a compra nasce com a lista
+ * inteira copiada, então a presença em itens_compra não indica escolha.
  */
 export function montarLinhas(
   itensLista: ItemLista[],
@@ -44,7 +45,7 @@ export function montarLinhas(
         unidade: padrao.unidade_padrao,
         quantidadePadrao: padrao.quantidade_padrao,
         quantidade: String(naCompra?.quantidade ?? padrao.quantidade_padrao),
-        marcado: Boolean(naCompra),
+        marcado: false,
         marca: padrao.marca,
         observacao: padrao.observacao,
       };
@@ -76,7 +77,6 @@ export function podeSalvar(linhas: LinhaMontagem[]): boolean {
   const marcadas = linhas.filter((linha) => linha.marcado);
 
   return (
-    marcadas.length > 0 &&
-    marcadas.every((linha) => quantidadeNumerica(linha.quantidade) !== null)
+    marcadas.length > 0 && marcadas.every((linha) => quantidadeNumerica(linha.quantidade) !== null)
   );
 }

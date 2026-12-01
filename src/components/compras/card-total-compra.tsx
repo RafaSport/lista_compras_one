@@ -7,8 +7,7 @@ import { rotuloProgresso, type ResumoItensCompra } from "@/domain/resumo-compras
 // Resumo compacto da compra em andamento: valor parcial e progresso.
 // O Cartao já traz superficie, borda e padding; aqui só entra o layout interno.
 export function CardTotalCompra({ resumo }: { resumo: ResumoItensCompra }) {
-  const percentual =
-    resumo.total === 0 ? 0 : Math.round((resumo.comprados / resumo.total) * 100);
+  const percentual = resumo.total === 0 ? 0 : Math.round((resumo.comprados / resumo.total) * 100);
 
   return (
     <Cartao className="flex flex-col gap-2">

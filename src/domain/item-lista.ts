@@ -61,8 +61,7 @@ export function produtoCorrespondente(
   const tipoMedida = tipoMedidaDaUnidade(unidade);
 
   return produtos.find(
-    (produto) =>
-      normalizarNomeProduto(produto.nome) === alvo && produto.tipo_medida === tipoMedida,
+    (produto) => normalizarNomeProduto(produto.nome) === alvo && produto.tipo_medida === tipoMedida,
   );
 }
 

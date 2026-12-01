@@ -27,13 +27,7 @@ type Props = {
   produtos: Produto[];
 };
 
-export function useMontagemCompra({
-  usuarioId,
-  compra,
-  itensLista,
-  itensCompra,
-  produtos,
-}: Props) {
+export function useMontagemCompra({ usuarioId, compra, itensLista, itensCompra, produtos }: Props) {
   const router = useRouter();
   const escrita = useEscritaMontagem(usuarioId);
 

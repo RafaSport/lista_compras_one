@@ -101,7 +101,7 @@ export default function PaginaCadastro() {
 
   return (
     <div className="flex flex-col">
-      <CabecalhoPublico subtitulo="Faça seu cadastro" />
+      <CabecalhoPublico subtitulo="Preencha e faça seu cadastro" />
 
       <Formulario onSubmit={cadastrar}>
         <Campo

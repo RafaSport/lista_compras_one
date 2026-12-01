@@ -21,9 +21,7 @@ export function useEscritaMontagem(usuarioId: string) {
       try {
         return await salvarMontagem(exigirBanco(), { compraId, linhas });
       } catch (causa) {
-        definirErro(
-          causa instanceof Error ? causa.message : "Não foi possível salvar a montagem.",
-        );
+        definirErro(causa instanceof Error ? causa.message : "Não foi possível salvar a montagem.");
         throw causa;
       }
     },

@@ -7,11 +7,7 @@ import { useItensLista } from "./use-itens-lista";
 import { useProdutos } from "./use-produtos";
 import { useTiposLista } from "./use-tipos-lista";
 
-export function useDadosFormularioItem(
-  usuarioId: string,
-  tipoListaId: string,
-  itemId?: string,
-) {
+export function useDadosFormularioItem(usuarioId: string, tipoListaId: string, itemId?: string) {
   const tipos = useTiposLista(usuarioId);
   const produtos = useProdutos(usuarioId);
   const itens = useItensLista(usuarioId, tipoListaId);

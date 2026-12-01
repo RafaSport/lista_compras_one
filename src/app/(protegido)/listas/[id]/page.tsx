@@ -59,8 +59,7 @@ function ConteudoLista({ usuarioId, tipoListaId }: { usuarioId: string; tipoList
 
   // ItemLista guarda apenas produto_id; o nome vem da tabela de produtos.
   const nomesPorProduto = new Map(produtos.map((produto) => [produto.id, produto.nome]));
-  const nomeDoProduto = (produtoId: string) =>
-    nomesPorProduto.get(produtoId) ?? "Produto removido";
+  const nomeDoProduto = (produtoId: string) => nomesPorProduto.get(produtoId) ?? "Produto removido";
 
   async function confirmarExclusao() {
     if (!itemParaExcluir) return;
@@ -153,11 +152,7 @@ function ConteudoLista({ usuarioId, tipoListaId }: { usuarioId: string; tipoList
         aberto={itemParaExcluir !== null}
         aoFechar={() => definirItemParaExcluir(null)}
         titulo="Excluir item"
-        descricao={
-          itemParaExcluir
-            ? `Excluir "${itemParaExcluir.nome}" desta lista?`
-            : undefined
-        }
+        descricao={itemParaExcluir ? `Excluir "${itemParaExcluir.nome}" desta lista?` : undefined}
         textoConfirmar="Excluir"
         aoConfirmar={confirmarExclusao}
         carregando={excluindo}

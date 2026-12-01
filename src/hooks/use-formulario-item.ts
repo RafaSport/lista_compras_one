@@ -100,7 +100,7 @@ export function useFormularioItem(dados: DadosFormularioItem) {
    * a mesma medida; só cria quando não existe. Nunca renomeia um produto
    * existente, porque ele é compartilhado com as outras listas.
    */
-    async function resolverProdutoId(nome: string): Promise<string> {
+  async function resolverProdutoId(nome: string): Promise<string> {
     const existente = produtoCorrespondente(produtos, nome, valores.unidade);
     if (existente) return existente.id;
 
@@ -136,7 +136,8 @@ export function useFormularioItem(dados: DadosFormularioItem) {
     }
 
     // Na edição, o próprio item não conta como duplicado.
-    if (itemJaEstaNaLista(itens, produtos, valores.descricao, itemAtual?.id)) {
+    // A unidade entra na comparação para não colidir com o mesmo nome em outra medida.
+    if (itemJaEstaNaLista(itens, produtos, valores.descricao, itemAtual?.id, valores.unidade)) {
       mostrarAviso(`${valores.descricao.trim()} já está nesta lista.`);
       // Ao criar, limpa para o usuário digitar outro item.
       // Ao editar, preserva o texto para ele corrigir.

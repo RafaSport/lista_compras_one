@@ -23,9 +23,7 @@ export function LinhaItem({ nome, quantidade, detalhe, hrefEdicao, aoExcluir }: 
       <div className="min-w-0 flex-1">
         <p className="text-card-foreground truncate text-sm font-medium">{nome}</p>
         <p className="text-muted-foreground text-xs">{quantidade}</p>
-        {detalhe && (
-          <p className="text-muted-foreground truncate text-xs">{detalhe}</p>
-        )}
+        {detalhe && <p className="text-muted-foreground truncate text-xs">{detalhe}</p>}
       </div>
 
       <Link

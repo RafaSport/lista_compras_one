@@ -89,10 +89,10 @@ describe("montarLinhas", () => {
     itemListaDeTeste("p-feijao", 3),
   ];
 
-  it("marca quem já está na compra", () => {
+  it("começa sem nada marcado", () => {
     const linhas = montarLinhas(itensLista, [itemCompraDeTeste("p-arroz", 10)], produtos);
 
-    expect(linhas.filter((linha) => linha.marcado).map((l) => l.nomeProduto)).toEqual(["Arroz"]);
+    expect(linhas.every((linha) => !linha.marcado)).toBe(true);
   });
 
   it("ordena alfabeticamente ignorando acento", () => {
@@ -101,12 +101,13 @@ describe("montarLinhas", () => {
     expect(linhas.map((linha) => linha.nomeProduto)).toEqual(["Açúcar", "Arroz", "Feijão"]);
   });
 
-  it("usa a quantidade da compra quando o item já está lá", () => {
+  it("usa a quantidade da compra como valor inicial do campo", () => {
     const linhas = montarLinhas(itensLista, [itemCompraDeTeste("p-arroz", 12)], produtos);
     const arroz = linhas.find((linha) => linha.produtoId === "p-arroz");
 
     expect(arroz?.quantidade).toBe("12");
     expect(arroz?.quantidadePadrao).toBe(10);
+    expect(arroz?.marcado).toBe(false);
   });
 
   it("volta ao padrão quando o item não está na compra", () => {

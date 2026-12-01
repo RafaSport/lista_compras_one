@@ -27,12 +27,7 @@ const ESTILO: Record<VarianteAviso, { caixa: string; circulo: string; simbolo: s
   },
 };
 
-export function AvisoCentral({
-  mensagem,
-  aoFechar,
-  duracaoMs = 3000,
-  variante = "erro",
-}: Props) {
+export function AvisoCentral({ mensagem, aoFechar, duracaoMs = 3000, variante = "erro" }: Props) {
   const aoFecharRef = useRef(aoFechar);
 
   // Guarda o callback mais recente. A escrita vai dentro de um efeito porque

@@ -135,7 +135,7 @@ export function useComprarCompra({ acoes, produtos }: Props) {
     }
   }
 
-    return {
+  return {
     valorDoItem,
     alterarValor,
     podeComprar,

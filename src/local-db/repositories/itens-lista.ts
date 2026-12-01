@@ -100,9 +100,7 @@ export async function excluirItemLista(banco: BancoLocal, entrada: Identificador
 }
 
 /** Conta itens padrão por tipo de lista, ignorando produtos inativos. */
-export async function contarItensListaPorTipo(
-  banco: BancoLocal,
-): Promise<Record<string, number>> {
+export async function contarItensListaPorTipo(banco: BancoLocal): Promise<Record<string, number>> {
   const [itens, produtos] = await Promise.all([
     banco.itens_lista.toArray(),
     banco.produtos.toArray(),

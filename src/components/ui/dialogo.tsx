@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useRef } from "react";
-import type { ReactNode } from "react";
 import { cn } from "@/app/lib/utilitarios";
-import { Sobreposicao } from "@/components/ui/sobreposicao";
 import { Botao } from "@/components/ui/botao";
+import { Sobreposicao } from "@/components/ui/sobreposicao";
+import type { ReactNode } from "react";
+import { useEffect, useRef } from "react";
 
 type Props = {
   aberto: boolean;
@@ -42,10 +42,17 @@ export function Dialogo({
   const painelRef = useRef<HTMLDivElement>(null);
   const elementoAnteriorRef = useRef<HTMLElement | null>(null);
 
+  // O callback vive em ref para o efeito não depender dele. Sem isso, qualquer
+  // re-render que recrie a função reinicia o efeito, devolve o foco ao elemento
+  // anterior e tira o cursor do campo em que o usuário está digitando.
+  const aoFecharRef = useRef(aoFechar);
+  useEffect(() => {
+    aoFecharRef.current = aoFechar;
+  }, [aoFechar]);
+
   useEffect(() => {
     if (!aberto) return;
 
-    // Guarda quem tinha o foco para devolver depois
     elementoAnteriorRef.current = document.activeElement as HTMLElement | null;
     painelRef.current?.focus();
 
@@ -54,17 +61,16 @@ export function Dialogo({
     document.body.style.overflow = "hidden";
 
     function aoTeclar(evento: KeyboardEvent) {
-      if (evento.key === "Escape") aoFechar();
+      if (evento.key === "Escape") aoFecharRef.current();
     }
 
     document.addEventListener("keydown", aoTeclar);
-
     return () => {
       document.removeEventListener("keydown", aoTeclar);
       document.body.style.overflow = overflowAnterior;
       elementoAnteriorRef.current?.focus();
     };
-  }, [aberto, aoFechar]);
+  }, [aberto]);
 
   if (!aberto) return null;
 

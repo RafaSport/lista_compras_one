@@ -153,7 +153,7 @@ export function useNovaCompra(usuarioId: string) {
     try {
       const compra = await compras.criar({ supermercadoId: mercadoId, tipoListaId });
       // A compra nasce em montagem: segue direto para a montagem dos itens.
-      router.replace(`/compras/${compra.id}/montar`);
+      router.replace("/compras");
     } catch (causa) {
       definirCriando(false);
       mostrarAviso(mensagemDeErro(causa, "Não foi possível criar a compra."), "erro");

@@ -8,7 +8,12 @@
 ## 1. Princípios
 
 - **Mobile-first:** as telas são pensadas primeiro para o celular, usado em pé no mercado, com poucos toques.
-- **Barra de navegação inferior** com cinco atalhos: **Início**, **Nova compra**, **Histórico**, **Comparar** e **Cadastros**.
+- **Barra de navegação inferior** com cinco atalhos fixos: **Início**, **Listas**,
+  **Compras**, **Histórico** e **Estatísticas**. O atalho do destino atual fica
+  destacado com uma pílula contornada e `aria-current="page"`; rotas filhas mantêm
+  o atalho pai aceso (por exemplo, `/compras/[id]/montar` acende **Compras**).
+  `/cadastros`, `/comparar` e `/pendentes` não ocupam a barra por falta de espaço
+  e são alcançados a partir de `/inicio` e de `/compras`.
 - **Painéis e diálogos em vez de telas extras:** editar um item, acrescentar um item e confirmar ações abrem como painel ou diálogo sobre a tela atual, sem trocar de rota.
 - **Todas as rotas protegidas por login** (RF20). As únicas telas públicas são `/login` e `/cadastro`.
 - **Nomes de rotas em português.**
@@ -41,32 +46,34 @@ flowchart TD
     HIST3 --> DETALHE
 
     CAD --> SUPER["/cadastros/supermercados"]
-    CAD --> TIPOS["/cadastros/tipos-lista"]
-    TIPOS --> ITENS["/cadastros/tipos-lista/[tipoListaId]/itens<br>Itens da lista padrão"]
+    CAD --> TIPOS["/listas<br>Tipos de lista"]
+    TIPOS --> ITENS["/listas/[id]<br>Itens da lista padrão"]
+
 ```
 
 ---
 
 ## 3. Tabela de rotas
 
-| Rota                                         | Tela                       | O que mostra e o que permite                                                                                                                                                                    | Requisitos                   |
-| -------------------------------------------- | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
-| `/login`                                     | Login                      | Entrada no sistema. **Rota pública.**                                                                                                                                                           | RF20                         |
-| `/cadastro`                                  | Cadastro de usuário        | Informar nome e sobrenome para criar o usuário. O login é gerado como `nome.sobrenome` e, se já existir, o sistema pede um sobrenome diferente. **Rota pública.**                               | RF21, RN12                   |
-| `/`                                          | Início                     | Atalhos para nova compra, **todas as compras em aberto** (cada uma com supermercado e tipo de lista), compras para salvar, histórico e comparação. Cada compra em aberto pode ser **excluída**. | RF06, RF07, RF18, RF22, RN10 |
-| `/compras/nova`                              | Nova compra                | Escolher o supermercado e depois o tipo de lista.                                                                                                                                               | RF04                         |
-| `/compras/[id]/montar`                       | Montar lista               | Selecionar os itens do tipo de lista, vendo último valor e valor médio no supermercado escolhido. Botão **Fechar lista**.                                                                       | RF04, RF05, RF06             |
-| `/compras/[id]/comprar`                      | Fazer compra               | Itens pendentes, área de itens comprados, total, acrescentar item, pausar compra e finalizar. Ver seção 4.                                                                                      | RF07 a RF15                  |
-| `/compras/[id]`                              | Detalhe da compra          | Itens com valor comprado e preço médio, total e supermercado. Botão **Salvar no banco** se a compra estiver finalizada e ainda não salva. Botão **Excluir compra**, com confirmação.            | RF16, RF18, RF19, RF22       |
-| `/pendentes`                                 | Compras para salvar        | Compras finalizadas que ainda não foram enviadas ao banco, com botão para salvar.                                                                                                               | RF18                         |
-| `/historico`                                 | Histórico — supermercados  | Lista de supermercados que têm compras.                                                                                                                                                         | RF16                         |
-| `/historico/[supermercadoId]`                | Histórico — tipos de lista | Tipos de lista com compras naquele supermercado.                                                                                                                                                | RF16                         |
-| `/historico/[supermercadoId]/[tipoListaId]`  | Histórico — compras        | Compras feitas, cada uma com o valor total.                                                                                                                                                     | RF16                         |
-| `/comparar`                                  | Comparar produtos          | Produtos com o preço médio por unidade de medida em cada supermercado e o mais em conta destacado.                                                                                              | RF17                         |
-| `/cadastros`                                 | Menu de cadastros          | Acesso aos cadastros.                                                                                                                                                                           | —                            |
-| `/cadastros/supermercados`                   | Supermercados              | Cadastrar, editar e excluir. Se já houver histórico, o supermercado é desativado em vez de apagado.                                                                                             | RF01, RN13                   |
-| `/cadastros/tipos-lista`                     | Tipos de lista             | Cadastrar, editar e excluir. Se já houver histórico, o tipo é desativado em vez de apagado.                                                                                                     | RF02, RN13                   |
-| `/cadastros/tipos-lista/[tipoListaId]/itens` | Itens da lista padrão      | Cadastrar, editar e excluir itens (produto, quantidade, unidade, marca e observação).                                                                                                           | RF03                         |
+| Rota                                        | Tela                       | O que mostra e o que permite                                                                                                                                                                    | Requisitos                   |
+| ------------------------------------------- | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
+| `/login`                                    | Login                      | Entrada no sistema. **Rota pública.**                                                                                                                                                           | RF20                         |
+| `/cadastro`                                 | Cadastro de usuário        | Informar nome e sobrenome para criar o usuário. O login é gerado como `nome.sobrenome` e, se já existir, o sistema pede um sobrenome diferente. **Rota pública.**                               | RF21, RN12                   |
+| `/`                                         | Entrada                    | Página pública com apresentação e links de entrar e criar usuário. Usuário autenticado é redirecionado para `/inicio`.                                                                          | —                            |
+| `/inicio`                                   | Início                     | Atalhos para nova compra, **todas as compras em aberto** (cada uma com supermercado e tipo de lista), compras para salvar, histórico e comparação. Cada compra em aberto pode ser **excluída**. | RF06, RF07, RF18, RF22, RN10 |
+| `/compras/nova`                             | Nova compra                | Escolher o supermercado e depois o tipo de lista.                                                                                                                                               | RF04                         |
+| `/compras/[id]/montar`                      | Montar lista               | Selecionar os itens do tipo de lista, vendo último valor e valor médio no supermercado escolhido. Botão **Fechar lista**.                                                                       | RF04, RF05, RF06             |
+| `/compras/[id]/comprar`                     | Fazer compra               | Itens pendentes, área de itens comprados, total, acrescentar item, pausar compra e finalizar. Ver seção 4.                                                                                      | RF07 a RF15                  |
+| `/compras/[id]`                             | Detalhe da compra          | Itens com valor comprado e preço médio, total e supermercado. Botão **Salvar no banco** se a compra estiver finalizada e ainda não salva. Botão **Excluir compra**, com confirmação.            | RF16, RF18, RF19, RF22       |
+| `/pendentes`                                | Compras para salvar        | Compras finalizadas que ainda não foram enviadas ao banco, com botão para salvar.                                                                                                               | RF18                         |
+| `/historico`                                | Histórico — supermercados  | Lista de supermercados que têm compras.                                                                                                                                                         | RF16                         |
+| `/historico/[supermercadoId]`               | Histórico — tipos de lista | Tipos de lista com compras naquele supermercado.                                                                                                                                                | RF16                         |
+| `/historico/[supermercadoId]/[tipoListaId]` | Histórico — compras        | Compras feitas, cada uma com o valor total.                                                                                                                                                     | RF16                         |
+| `/comparar`                                 | Comparar produtos          | Produtos com o preço médio por unidade de medida em cada supermercado e o mais em conta destacado.                                                                                              | RF17                         |
+| `/cadastros`                                | Menu de cadastros          | Acesso aos cadastros.                                                                                                                                                                           | —                            |
+| `/cadastros/supermercados`                  | Supermercados              | Cadastrar, editar e excluir. Se já houver histórico, o supermercado é desativado em vez de apagado.                                                                                             | RF01, RN13                   |
+| `/listas`                                   | Tipos de lista             | Cadastrar, editar e excluir. Se já houver histórico, o tipo é desativado em vez de apagado. Cada lista mostra a data de criação e a quantidade de itens.                                        | RF02, RN13                   |
+| `/listas/[id]`                              | Itens da lista padrão      | Cadastrar, editar e excluir itens (produto, quantidade, unidade, observação). Editar reaproveita ou cria o produto pelo nome, sem renomear o existente.                                         | RF03                         |
 
 **Regra de entrada pelo código da compra:** ao abrir `/compras/[id]`, o sistema leva o usuário para a tela certa conforme a situação da compra:
 
@@ -116,7 +123,8 @@ Abre um painel com os produtos cadastrados do tipo de lista que ainda não estã
 ## 5. Pausar a compra para cadastrar um item (RF09)
 
 1. Na tela de compra, o usuário toca em **Pausar compra**.
-2. O sistema leva à tela de itens do tipo de lista (`/cadastros/tipos-lista/[tipoListaId]/itens`), mostrando um aviso **"Compra em andamento"** com o botão **Voltar à compra**.
+2. O sistema leva à tela de itens da lista (`/listas/[id]`), mostrando um aviso
+   **"Compra em andamento"** com o botão **Voltar à compra**.
 3. O usuário cadastra o item.
 4. Ao tocar em **Voltar à compra**, retorna a `/compras/[id]/comprar`, e o novo item já aparece disponível em **Acrescentar item**.
 

@@ -28,10 +28,7 @@ const colador = new Intl.Collator("pt-BR", { sensitivity: "base", numeric: true 
  * Junta item e nome do produto em uma linha exibível.
  * A ordenação fica aqui para que todo consumidor receba as linhas na mesma ordem.
  */
-export function montarLinhasItens(
-  itens: ItemCompra[],
-  produtos: Produto[],
-): LinhaItemCompra[] {
+export function montarLinhasItens(itens: ItemCompra[], produtos: Produto[]): LinhaItemCompra[] {
   const porId = new Map(produtos.map((produto) => [produto.id, produto]));
 
   return itens

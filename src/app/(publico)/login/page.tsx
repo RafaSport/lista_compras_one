@@ -57,7 +57,7 @@ function FormularioLogin() {
 
   return (
     <div className="flex flex-col">
-      <CabecalhoPublico subtitulo="Entre para continuar" />
+      <CabecalhoPublico variante="amplo" subtitulo="Compare preços por litro, quilo e unidade." />
 
       <Formulario
         onSubmit={entrar}
