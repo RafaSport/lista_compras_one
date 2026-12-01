@@ -4,7 +4,7 @@
  * A tela apenas desenha; quem decide é este hook.
  */
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import {
   MINIMO_DESCRICAO,
@@ -29,7 +29,6 @@ import type {
   Produto,
   TipoLista,
 } from "../types/banco-local";
-import { useEstadoInicial } from "./use-estado-inicial";
 
 /** Dados já carregados que o formulário consome. */
 export type DadosFormularioItem = {
@@ -74,13 +73,12 @@ export function useFormularioItem(dados: DadosFormularioItem) {
     definirAviso({ texto, chave: Date.now() });
   }
 
-  // Devolve o formulário ao estado inicial ao sair da tela.
-  useEstadoInicial(() => {
-    definirValores(VALORES_VAZIOS);
-    definirConfirmando(false);
-    definirSalvando(false);
-    definirAviso(null);
-  });
+  // Ressincroniza o formulário quando o item alvo muda de fato.
+  // Depende só do id: uma atualização no banco não apaga o que está sendo digitado.
+  // Cobre também o caso de o item chegar depois da montagem do componente.
+  useEffect(() => {
+    definirValores(valoresIniciaisDoItem(itemAtual, produtos));
+  }, [itemAtual?.id, produtos]);
 
   const validacao = esquemaItemLista.safeParse({
     descricao: valores.descricao,

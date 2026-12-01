@@ -25,7 +25,12 @@ export function FormularioItem({ usuarioId, tipoListaId, itemId }: Props) {
   const dados = useDadosFormularioItem(usuarioId, tipoListaId, itemId);
   const lista = dados.lista;
 
-  if (dados.carregando) {
+  // Em modo edição, o formulário não monta antes de o item existir.
+  // Sem essa espera, o estado inicial pode ser calculado com o item ausente
+  // e o formulário fica em branco até a próxima remontagem.
+  const aguardandoItem = Boolean(itemId) && !dados.itemAtual && !dados.itemNaoEncontrado;
+
+  if (dados.carregando || aguardandoItem) {
     return <Esqueleto variante="linha" quantidade={4} />;
   }
 
@@ -57,8 +62,9 @@ export function FormularioItem({ usuarioId, tipoListaId, itemId }: Props) {
     );
   }
 
-  // Monta os campos só com os dados prontos: o estado inicial da edição depende deles.
-  return <CamposItem dados={{ ...dados, lista }} />;
+  // A `key` garante uma instância nova por item. Sem ela, navegar de um item
+  // para outro reutiliza o mesmo componente e o estado inicial nunca recalcula.
+  return <CamposItem key={itemId ?? "novo"} dados={{ ...dados, lista }} />;
 }
 
 function CamposItem({ dados }: { dados: DadosFormularioItem }) {
