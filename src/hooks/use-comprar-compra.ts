@@ -1,5 +1,5 @@
 "use client";
-/** Estado e ações da compra no mercado: registrar preço e ajustar item. */
+/** Estado e ações da compra no mercado: registrar preço, ajustar e desfazer item. */
 import { useState } from "react";
 
 import { conteudoNumerico, usaConteudo } from "../domain/comprar-compra";
@@ -30,6 +30,9 @@ export function useComprarCompra({ acoes, produtos }: Props) {
   const [conteudoEdicao, definirConteudoEdicao] = useState("");
   const [unidadeEdicao, definirUnidadeEdicao] = useState<ItemCompra["unidade"]>("un");
   const [salvandoEdicao, definirSalvandoEdicao] = useState(false);
+
+  // Item aguardando confirmação para voltar a pendente.
+  const [desfazendo, definirDesfazendo] = useState<ItemCompra | null>(null);
 
   function avisar(texto: string) {
     definirAviso({ texto, chave: Date.now() });
@@ -135,6 +138,36 @@ export function useComprarCompra({ acoes, produtos }: Props) {
     }
   }
 
+  function pedirDesfazer(item: ItemCompra) {
+    definirDesfazendo(item);
+  }
+
+  function cancelarDesfazer() {
+    definirDesfazendo(null);
+  }
+
+  async function confirmarDesfazer() {
+    if (!desfazendo) return;
+    const item = desfazendo;
+
+    definirComprandoId(item.id);
+    try {
+      await acoes.desfazer({ itemId: item.id });
+
+      // O desfazer limpa valor_item, mas mantém valor_unitario. Aproveitar esse
+      // valor no campo evita redigitar o preço caso a compra seja refeita.
+      if (item.valor_unitario !== null) {
+        definirValores((atuais) => ({ ...atuais, [item.id]: String(item.valor_unitario) }));
+      }
+
+      definirDesfazendo(null);
+    } catch (causa) {
+      avisar(mensagemDeErro(causa, "Não foi possível desfazer a compra do item."));
+    } finally {
+      definirComprandoId(null);
+    }
+  }
+
   return {
     valorDoItem,
     alterarValor,
@@ -153,6 +186,11 @@ export function useComprarCompra({ acoes, produtos }: Props) {
     confirmarEdicao,
     fecharEdicao,
     salvandoEdicao,
+    pedirDesfazer,
+    desfazendo,
+    removendo: desfazendo !== null && comprandoId === desfazendo.id,
+    confirmarDesfazer,
+    cancelarDesfazer,
     aviso,
     fecharAviso: () => definirAviso(null),
   };
