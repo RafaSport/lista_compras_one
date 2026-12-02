@@ -5,11 +5,13 @@ import {
   conteudoNumerico,
   montarLinhasItens,
   rotuloPacote,
+  rotuloPrecoHistorico,
   rotuloQuantidade,
   rotuloSecao,
   separarSecoes,
   usaConteudo,
 } from "./comprar-compra";
+import { formatarReais } from "./formato-moeda";
 
 const CONTROLE = {
   versao: 1,
@@ -194,5 +196,17 @@ describe("rotuloSecao", () => {
 
   it("mostra zero quando a seção está vazia", () => {
     expect(rotuloSecao("Comprados", 0)).toBe("Comprados (0)");
+  });
+});
+
+describe("rotuloPrecoHistorico", () => {
+  it("junta prefixo, valor convertido e unidade base", () => {
+    expect(rotuloPrecoHistorico("Últ", 500, "kg")).toBe(`Últ ${formatarReais(500)}/kg`);
+    expect(rotuloPrecoHistorico("Méd", 480, "kg")).toBe(`Méd ${formatarReais(480)}/kg`);
+  });
+
+  it("usa a unidade base do produto, não a unidade da embalagem", () => {
+    expect(rotuloPrecoHistorico("Últ", 100, "L")).toContain("/L");
+    expect(rotuloPrecoHistorico("Méd", 355, "un")).toContain("/un");
   });
 });

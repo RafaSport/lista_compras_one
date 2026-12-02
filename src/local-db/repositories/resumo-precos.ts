@@ -8,6 +8,7 @@ import type {
   PrecoDoProdutoNoSupermercado,
   ResumoPreco,
   ResumoPrecoComMedia,
+  ResumosDeProdutosNoSupermercado,
 } from "../../types/banco-local";
 import { atualizarControleSincronizacao, novoControleSincronizacao } from "../controle";
 import type { BancoLocal } from "../esquema";
@@ -135,4 +136,36 @@ export async function obterSupermercadoMaisEmConta(
   return resumoEscolhido && escolhido
     ? { ...resumoEscolhido, valor_medio: escolhido.valorMedio }
     : null;
+}
+
+/**
+ * Lê os resumos de vários produtos no mesmo supermercado em uma única consulta.
+ * A tela de compra compara N itens de uma vez, e uma leitura por produto
+ * criaria N inscrições reativas sobre a mesma tabela.
+ * Produto sem histórico simplesmente não entra no mapa.
+ */
+export async function listarResumosPorSupermercado(
+  banco: BancoLocal,
+  entrada: ResumosDeProdutosNoSupermercado,
+): Promise<Map<string, ResumoPrecoComMedia>> {
+  const mapa = new Map<string, ResumoPrecoComMedia>();
+  if (entrada.produtoIds.length === 0) return mapa;
+
+  const resumos = await banco.resumo_precos
+    .where("supermercado_id")
+    .equals(entrada.supermercadoId)
+    .toArray();
+
+  const alvo = new Set(entrada.produtoIds);
+
+  for (const resumo of resumos) {
+    if (!alvo.has(resumo.produto_id)) continue;
+
+    const valorMedio = calcularValorMedio(resumo.soma_precos, resumo.quantidade_compras);
+    if (valorMedio === null) continue;
+
+    mapa.set(resumo.produto_id, { ...resumo, valor_medio: valorMedio });
+  }
+
+  return mapa;
 }

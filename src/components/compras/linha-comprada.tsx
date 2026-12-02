@@ -5,24 +5,27 @@ import { Cartao } from "@/components/ui/cartao";
 import { Etiqueta } from "@/components/ui/etiqueta";
 import {
   rotuloPacote,
+  rotuloPrecoHistorico,
   rotuloQuantidade,
-  usaConteudo,
   type LinhaItemCompra,
 } from "@/domain/comprar-compra";
 import { formatarReais, formatarReaisOuTraco } from "@/domain/formato-moeda";
+import type { ResumoPrecoComMedia } from "@/types/banco-local";
 
 type Props = {
   linha: LinhaItemCompra;
+  /** Histórico do produto neste supermercado. Ausente na primeira compra. */
+  resumo?: ResumoPrecoComMedia;
   aoDesfazer: () => void;
 };
 
 // Item já comprado. O cartão fica mais apagado para separar visualmente
 // do que ainda falta pegar.
-export function LinhaComprada({ linha, aoDesfazer }: Props) {
+export function LinhaComprada({ linha, resumo, aoDesfazer }: Props) {
   const precoUnidade =
     linha.precoUnidadeBase === null || linha.unidadeBase === null
       ? null
-      : `${formatarReais(linha.precoUnidadeBase)} / ${linha.unidadeBase}`;
+      : `${formatarReais(linha.precoUnidadeBase)}/${linha.unidadeBase}`;
 
   return (
     <Cartao className="bg-muted/40 flex items-center justify-between gap-3 opacity-80">
@@ -31,10 +34,19 @@ export function LinhaComprada({ linha, aoDesfazer }: Props) {
 
         <div className="flex flex-wrap items-center gap-1.5">
           <Etiqueta variante="sucesso">{rotuloQuantidade(linha.quantidade)}</Etiqueta>
-          {usaConteudo(linha.unidade) && (
-            <Etiqueta variante="neutra">{rotuloPacote(linha.conteudo, linha.unidade)}</Etiqueta>
-          )}
+          <Etiqueta variante="neutra">{rotuloPacote(linha.conteudo, linha.unidade)}</Etiqueta>
           {precoUnidade && <Etiqueta variante="info">{precoUnidade}</Etiqueta>}
+
+          {resumo && (
+            <>
+              <Etiqueta variante="neutra">
+                {rotuloPrecoHistorico("Últ", resumo.ultimo_valor, resumo.unidade_base)}
+              </Etiqueta>
+              <Etiqueta variante="neutra">
+                {rotuloPrecoHistorico("Méd", resumo.valor_medio, resumo.unidade_base)}
+              </Etiqueta>
+            </>
+          )}
         </div>
       </div>
 

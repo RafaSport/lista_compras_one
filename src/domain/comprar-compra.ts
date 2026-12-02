@@ -1,5 +1,6 @@
 /** Regras puras da compra no mercado: separar itens, rotular e converter. */
 import type { ItemCompra, Produto } from "../types/banco-local";
+import { formatarReais } from "./formato-moeda";
 
 type Unidade = ItemCompra["unidade"];
 type TipoMedida = Produto["tipo_medida"];
@@ -95,4 +96,16 @@ export function rotuloSecao(titulo: string, quantidade: number): string {
 export function conteudoNumerico(valor: string): number | null {
   const numero = Number(valor.trim().replace(",", "."));
   return Number.isFinite(numero) && numero > 0 ? numero : null;
+}
+
+/**
+ * "Últ R$ 5,00/kg", "Méd R$ 4,80/kg".
+ * O valor vem em centavos por unidade base, que é como resumo_precos guarda.
+ */
+export function rotuloPrecoHistorico(
+  prefixo: string,
+  centavos: number,
+  unidadeBase: NonNullable<ItemCompra["unidade_base"]>,
+): string {
+  return `${prefixo} ${formatarReais(centavos)}/${unidadeBase}`;
 }

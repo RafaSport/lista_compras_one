@@ -86,6 +86,12 @@ export interface ItensPorProduto {
   produtoId: string;
 }
 
+/** Vários produtos no mesmo supermercado, para leitura agregada de preços. */
+export interface ResumosDeProdutosNoSupermercado {
+  supermercadoId: string;
+  produtoIds: string[];
+}
+
 export interface PrecoDoProdutoNoSupermercado {
   produtoId: string;
   supermercadoId: string;
