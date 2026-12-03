@@ -5,6 +5,7 @@ import { uuidSchema } from "../../schemas/comum";
 import { calcularPrecoUnidadeBase } from "../../domain/calcular-preco-unidade-base";
 import { calcularValorItem } from "../../domain/calcular-valor-item";
 import { unidadeBaseDoTipo, unidadeCompativel } from "../../schemas/unidade";
+import { normalizarNomeProduto, tipoMedidaDaUnidade } from "../../domain/tipo-medida-da-unidade";
 import type {
   Atualizacao,
   CompraDeItem,
@@ -13,6 +14,7 @@ import type {
   ItemCompra,
   ItensDeCompra,
   NovoItemCompra,
+  Produto,
 } from "../../types/banco-local";
 import { atualizarControleSincronizacao, novoControleSincronizacao } from "../controle";
 import type { BancoLocal } from "../esquema";
@@ -71,6 +73,43 @@ export async function listarItensCompra(
   return banco.itens_compra.where("compra_id").equals(entrada.compraId).toArray();
 }
 
+/**
+ * Produto que o item deve usar depois de uma troca de unidade.
+ *
+ * O tipo de medida fica no produto, não no item. Trocar de medida (un → kg)
+ * exige então outro produto: reaproveita a variante do mesmo nome quando ela
+ * já existe e cria quando não existe, dentro da transação da atualização.
+ */
+async function resolverProdutoDaUnidade(
+  banco: BancoLocal,
+  produtoAtual: Produto,
+  unidade: ItemCompra["unidade"],
+): Promise<Produto> {
+  if (unidadeCompativel(produtoAtual.tipo_medida, unidade)) return produtoAtual;
+
+  const tipoNecessario = tipoMedidaDaUnidade(unidade);
+  const alvo = normalizarNomeProduto(produtoAtual.nome);
+
+  const doTipo = await banco.produtos.where("tipo_medida").equals(tipoNecessario).toArray();
+  const existente = doTipo.find(
+    (candidato) => candidato.ativo && normalizarNomeProduto(candidato.nome) === alvo,
+  );
+  if (existente) return existente;
+
+  const agora = new Date().toISOString();
+  const variante: Produto = {
+    id: crypto.randomUUID(),
+    nome: produtoAtual.nome,
+    tipo_medida: tipoNecessario,
+    ativo: true,
+    criado_em: agora,
+    ...novoControleSincronizacao(agora),
+  };
+  await banco.produtos.add(variante);
+
+  return variante;
+}
+
 export async function atualizarItemCompra(
   banco: BancoLocal,
   entrada: Atualizacao<DadosItemCompra>,
@@ -84,12 +123,26 @@ export async function atualizarItemCompra(
       throw new Error("Compra finalizada é imutável.");
     if (item.situacao === "comprado")
       throw new Error("Desfaça a compra do item antes de editá-lo.");
-    const produto = await banco.produtos.get(item.produto_id);
-    if (!produto || !unidadeCompativel(produto.tipo_medida, dados.unidade)) {
-      throw new Error("Unidade incompatível com o tipo de medida do produto.");
+
+    const produtoAtual = await banco.produtos.get(item.produto_id);
+    if (!produtoAtual) throw new Error("Produto do item não encontrado.");
+
+    const produto = await resolverProdutoDaUnidade(banco, produtoAtual, dados.unidade);
+
+    // O índice &[compra_id+produto_id] é único. Trocar para uma medida que já
+    // existe nesta compra precisa falhar com mensagem clara, e não com o texto
+    // técnico do Dexie.
+    const conflito = await banco.itens_compra
+      .where("[compra_id+produto_id]")
+      .equals([item.compra_id, produto.id])
+      .first();
+    if (conflito && conflito.id !== item.id) {
+      throw new Error(`Esta compra já tem um item de ${produto.nome} com essa medida.`);
     }
+
     const atualizado: ItemCompra = {
       ...item,
+      produto_id: produto.id,
       quantidade: dados.quantidade,
       unidade: dados.unidade,
       embalagem: dados.embalagem,
@@ -99,6 +152,7 @@ export async function atualizarItemCompra(
       ...atualizarControleSincronizacao(item, new Date().toISOString()),
     };
     await banco.itens_compra.put(atualizado);
+
     return atualizado;
   });
 }

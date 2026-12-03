@@ -9,7 +9,7 @@ import { AvisoCentral } from "@/components/ui/aviso-central";
 import { Dialogo } from "@/components/ui/dialogo";
 import { montarLinhasItens, separarSecoes } from "@/domain/comprar-compra";
 import { useComprarCompra } from "@/hooks/use-comprar-compra";
-import { useResumosPrecos } from "@/hooks/use-resumos-preco";
+import { useResumosPrecos } from "@/hooks/use-resumos-precos";
 import type { AcoesItemCompra } from "@/hooks/use-dados-comprar";
 import type { ItemCompra, Produto } from "@/types/banco-local";
 
@@ -95,7 +95,6 @@ export function ItensDaCompra({ usuarioId, itensCompra, produtos, acoes }: Props
         <DialogoEditarItem
           aberto
           nomeProduto={nomes.get(registro.editando.produto_id) ?? "Produto removido"}
-          tipoMedida={registro.tipoMedidaDoProduto(registro.editando.produto_id)}
           quantidade={registro.quantidadeEdicao}
           conteudo={registro.conteudoEdicao}
           unidade={registro.unidadeEdicao}

@@ -3,13 +3,12 @@
 import { Campo } from "@/components/forms/campo";
 import { Seletor } from "@/components/forms/seletor";
 import { Dialogo } from "@/components/ui/dialogo";
-import { unidadesDoTipo } from "@/schemas/unidade";
-import type { ItemCompra, Produto } from "@/types/banco-local";
+import { OPCOES_UNIDADE } from "@/domain/item-lista";
+import type { ItemCompra } from "@/types/banco-local";
 
 type Props = {
   aberto: boolean;
   nomeProduto: string;
-  tipoMedida: Produto["tipo_medida"];
   quantidade: string;
   conteudo: string;
   unidade: ItemCompra["unidade"];
@@ -22,12 +21,12 @@ type Props = {
 };
 
 // Diálogo único para qualquer item: quantidade, embalagem e unidade aparecem
-// sempre, inclusive quando a unidade é "un". Nesse caso a embalagem é fixa em 1
-// e o hook a força ao confirmar, então o campo serve de referência visual.
+// sempre, inclusive quando a unidade é "un".
+// As cinco unidades ficam disponíveis porque trocar de medida é permitido:
+// o item passa a usar a variante do produto com o tipo de medida equivalente.
 export function DialogoEditarItem({
   aberto,
   nomeProduto,
-  tipoMedida,
   quantidade,
   conteudo,
   unidade,
@@ -38,8 +37,6 @@ export function DialogoEditarItem({
   aoAlterarUnidade,
   aoConfirmar,
 }: Props) {
-  const opcoes = unidadesDoTipo(tipoMedida).map((valor) => ({ valor, rotulo: valor }));
-
   return (
     <Dialogo
       aberto={aberto}
@@ -72,7 +69,7 @@ export function DialogoEditarItem({
 
           <Seletor
             rotulo="Unidade"
-            opcoes={opcoes}
+            opcoes={OPCOES_UNIDADE}
             value={unidade}
             onChange={(evento) => aoAlterarUnidade(evento.target.value as ItemCompra["unidade"])}
           />
