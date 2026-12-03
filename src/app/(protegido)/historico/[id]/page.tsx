@@ -1,13 +1,14 @@
 "use client";
 
-import { useParams } from "next/navigation";
 import { useSession } from "next-auth/react";
+import { useParams } from "next/navigation";
 
 import { Erro, Esqueleto, Vazio } from "@/components/states";
 import { BotaoVoltar } from "@/components/ui/botao-voltar";
 import { Cartao } from "@/components/ui/cartao";
 import { Etiqueta } from "@/components/ui/etiqueta";
 import { Redirecionar } from "@/components/ui/redirecionar";
+import { formatarData, formatarDataHora } from "@/domain/formato-data";
 import { formatarReais, formatarReaisOuTraco } from "@/domain/formato-moeda";
 import { rotaDaCompra } from "@/domain/situacao-compra";
 import { useCompras } from "@/hooks/use-compras";
@@ -39,7 +40,11 @@ export default function PaginaDetalheHistorico() {
 }
 
 function ConteudoDetalhe({ usuarioId, compraId }: { usuarioId: string; compraId: string }) {
-  const { compra, carregando: carregandoCompra, erro: erroCompra } = useCompras(usuarioId, compraId);
+  const {
+    compra,
+    carregando: carregandoCompra,
+    erro: erroCompra,
+  } = useCompras(usuarioId, compraId);
   const { dados: itens, carregando: carregandoItens } = useItensCompra(usuarioId, compraId);
   const { dados: produtos } = useProdutos(usuarioId);
   const { dados: tiposLista } = useTiposLista(usuarioId);
@@ -70,8 +75,11 @@ function ConteudoDetalhe({ usuarioId, compraId }: { usuarioId: string; compraId:
     return <Redirecionar destino={rotaDaCompra(compra.situacao, compra.id)} />;
   }
 
-  const nomeLista = tiposLista.find((tipo) => tipo.id === compra.tipo_lista_id)?.nome ?? "Lista removida";
-  const nomeMercado = mercados.find((mercado) => mercado.id === compra.supermercado_id)?.nome ?? "Supermercado removido";
+  const nomeLista =
+    tiposLista.find((tipo) => tipo.id === compra.tipo_lista_id)?.nome ?? "Lista removida";
+  const nomeMercado =
+    mercados.find((mercado) => mercado.id === compra.supermercado_id)?.nome ??
+    "Supermercado removido";
   const nomeDoProduto = (produtoId: string) =>
     produtos.find((produto) => produto.id === produtoId)?.nome ?? "Produto removido";
 
@@ -81,11 +89,16 @@ function ConteudoDetalhe({ usuarioId, compraId }: { usuarioId: string; compraId:
 
   return (
     <div className="flex flex-col gap-4">
-      <BotaoVoltar destino="/historico" rotulo="Voltar para o Histórico" />
+      <BotaoVoltar
+        destino={`/historico/mercado/${compra.supermercado_id}`}
+        rotulo="Voltar para o mercado"
+      />
 
       <div className="flex flex-col gap-1">
         <h1 className="text-foreground text-lg font-semibold">{nomeMercado}</h1>
-        <p className="text-muted-foreground text-sm">{nomeLista}</p>
+        <p className="text-muted-foreground text-sm">
+          {nomeLista} · {formatarDataHora(compra.finalizada_em ?? compra.criada_em)}
+        </p>
       </div>
 
       <Cartao className="flex flex-col gap-1">
@@ -100,7 +113,10 @@ function ConteudoDetalhe({ usuarioId, compraId }: { usuarioId: string; compraId:
       </Cartao>
 
       {itensOrdenados.length === 0 && (
-        <Vazio titulo="Compra sem itens" descricao="Esta compra foi finalizada sem itens registrados." />
+        <Vazio
+          titulo="Compra sem itens"
+          descricao="Esta compra foi finalizada sem itens registrados."
+        />
       )}
 
       {itensOrdenados.map((item) => (
@@ -130,9 +146,4 @@ function ConteudoDetalhe({ usuarioId, compraId }: { usuarioId: string; compraId:
       ))}
     </div>
   );
-}
-
-function formatarData(iso: string | null): string {
-  if (!iso) return "-";
-  return new Date(iso).toLocaleDateString("pt-BR");
 }

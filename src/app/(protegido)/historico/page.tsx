@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useSession } from "next-auth/react";
 
+import { formatarData } from "@/domain/formato-data";
 import { Erro, Esqueleto, Vazio } from "@/components/states";
 import { Cartao } from "@/components/ui/cartao";
 import { Etiqueta } from "@/components/ui/etiqueta";
@@ -80,8 +81,4 @@ function ConteudoHistorico({ usuarioId }: { usuarioId: string }) {
         ))}
     </div>
   );
-}
-
-function formatarData(iso: string): string {
-  return new Date(iso).toLocaleDateString("pt-BR");
 }

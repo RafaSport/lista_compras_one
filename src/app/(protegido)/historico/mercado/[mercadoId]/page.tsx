@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useSession } from "next-auth/react";
 
+import { formatarData } from "@/domain/formato-data";
 import { Erro, Esqueleto, Vazio } from "@/components/states";
 import { BotaoVoltar } from "@/components/ui/botao-voltar";
 import { Cartao } from "@/components/ui/cartao";
@@ -108,8 +109,4 @@ function ConteudoMercado({ usuarioId, mercadoId }: { usuarioId: string; mercadoI
       ))}
     </div>
   );
-}
-
-function formatarData(iso: string): string {
-  return new Date(iso).toLocaleDateString("pt-BR");
 }
