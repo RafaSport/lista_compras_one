@@ -3,12 +3,14 @@
 import { CardTotalCompra } from "@/components/compras/card-total-compra";
 import { ItensDaCompra } from "@/components/compras/itens-da-compra";
 import { Erro, Esqueleto } from "@/components/states";
+import { Botao } from "@/components/ui/botao";
 import { CabecalhoTela } from "@/components/ui/cabecalho-tela";
 import { LinkTexto } from "@/components/ui/link-texto";
 import { Redirecionar } from "@/components/ui/redirecionar";
 import { rotaDaCompra } from "@/domain/situacao-compra";
 import { useDadosComprar } from "@/hooks/use-dados-comprar";
 import { useSession } from "next-auth/react";
+import Link from "next/link";
 import { useParams } from "next/navigation";
 
 // Compra no mercado. A rota só resolve sessão e parâmetros;
@@ -85,6 +87,11 @@ function ConteudoComprar({ usuarioId, compraId }: { usuarioId: string; compraId:
         produtos={dados.produtos}
         acoes={dados.acoes}
       />
+      <Link href={`/compras/${compraId}/fechamento`} className="flex">
+        <Botao type="button" className="w-full">
+          Finalizar compra
+        </Botao>
+      </Link>
     </div>
   );
 }
