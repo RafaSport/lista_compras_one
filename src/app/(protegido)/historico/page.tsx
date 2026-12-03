@@ -4,20 +4,19 @@ import Link from "next/link";
 import { useSession } from "next-auth/react";
 
 import { Erro, Esqueleto, Vazio } from "@/components/states";
-import { AvatarLetra } from "@/components/ui/avatar-letra";
 import { Cartao } from "@/components/ui/cartao";
 import { Etiqueta } from "@/components/ui/etiqueta";
-import { formatarReaisOuTraco } from "@/domain/formato-moeda";
+import { formatarReais } from "@/domain/formato-moeda";
+import { resumirHistoricoPorMercado } from "@/domain/historico-por-mercado";
 import { useCompras } from "@/hooks/use-compras";
 import { useSupermercados } from "@/hooks/use-supermercados";
-import { useTiposLista } from "@/hooks/use-tipos-lista";
 
 export default function PaginaHistorico() {
   const { data: sessao, status } = useSession();
   const usuarioId = sessao?.user?.id ?? "";
 
   if (status === "loading") {
-    return <Esqueleto variante="lista" quantidade={4} />;
+    return <Esqueleto variante="linha" quantidade={4} />;
   }
 
   if (status === "unauthenticated" || !usuarioId) {
@@ -34,16 +33,11 @@ export default function PaginaHistorico() {
 
 function ConteudoHistorico({ usuarioId }: { usuarioId: string }) {
   const { dados: compras, carregando, erro } = useCompras(usuarioId);
-  const { dados: tiposLista } = useTiposLista(usuarioId);
   const { dados: mercados } = useSupermercados(usuarioId);
 
-  const listaPorId = new Map(tiposLista.map((tipo) => [tipo.id, tipo]));
-  const mercadoPorId = new Map(mercados.map((mercado) => [mercado.id, mercado]));
-
-  // Só compras finalizadas entram no histórico, da mais recente para a mais antiga.
-  const finalizadas = compras
-    .filter((compra) => compra.situacao === "finalizada")
-    .sort((a, b) => (b.finalizada_em ?? b.criada_em).localeCompare(a.finalizada_em ?? a.criada_em));
+  const resumos = resumirHistoricoPorMercado(compras);
+  const nomeDoMercado = (id: string) =>
+    mercados.find((mercado) => mercado.id === id)?.nome ?? "Supermercado removido";
 
   return (
     <div className="flex flex-col gap-4">
@@ -51,51 +45,43 @@ function ConteudoHistorico({ usuarioId }: { usuarioId: string }) {
 
       {erro && <Erro descricao={erro} />}
 
-      {!erro && carregando && <Esqueleto variante="cartao" quantidade={3} />}
+      {!erro && carregando && <Esqueleto variante="linha" quantidade={3} />}
 
-      {!erro && !carregando && finalizadas.length === 0 && (
+      {!erro && !carregando && resumos.length === 0 && (
         <Vazio
           titulo="Nenhuma compra finalizada"
-          descricao="Finalize uma compra para ela aparecer aqui, com os preços por mercado."
+          descricao="Finalize uma compra para ela aparecer aqui, com os gastos por mercado."
         />
       )}
 
       {!erro &&
         !carregando &&
-        finalizadas.map((compra) => {
-          const lista = listaPorId.get(compra.tipo_lista_id);
-          const mercado = mercadoPorId.get(compra.supermercado_id);
-
-          return (
-            <Link key={compra.id} href={`/historico/${compra.id}`}>
-              <Cartao className="flex items-center gap-3">
-                <AvatarLetra nome={lista?.nome ?? "Lista removida"} cor={lista?.cor ?? "verde"} />
-
-                <div className="flex min-w-0 flex-1 flex-col gap-1">
-                  <span className="text-card-foreground truncate text-sm font-medium">
-                    {lista?.nome ?? "Lista removida"}
-                  </span>
-                  <span className="text-muted-foreground truncate text-xs">
-                    {mercado?.nome ?? "Supermercado removido"} ·{" "}
-                    {formatarData(compra.finalizada_em ?? compra.criada_em)}
-                  </span>
+        resumos.map((resumo) => (
+          <Link key={resumo.mercadoId} href={`/historico/mercado/${resumo.mercadoId}`}>
+            <Cartao className="flex items-center justify-between gap-3">
+              <div className="flex min-w-0 flex-col gap-1">
+                <span className="text-card-foreground truncate text-sm font-medium">
+                  {nomeDoMercado(resumo.mercadoId)}
+                </span>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <Etiqueta variante="neutra">
+                    {resumo.quantidade} {resumo.quantidade === 1 ? "compra" : "compras"}
+                  </Etiqueta>
+                  <Etiqueta variante="neutra">
+                    {`Última em ${formatarData(resumo.ultimaCompraEm)}`}
+                  </Etiqueta>
                 </div>
-
-                <div className="flex shrink-0 flex-col items-end gap-1">
-                  <Etiqueta variante="sucesso">Finalizada</Etiqueta>
-                  <span className="text-card-foreground text-sm font-semibold">
-                    {formatarReaisOuTraco(compra.valor_total)}
-                  </span>
-                </div>
-              </Cartao>
-            </Link>
-          );
-        })}
+              </div>
+              <span className="text-card-foreground shrink-0 text-sm font-semibold">
+                {formatarReais(resumo.total)}
+              </span>
+            </Cartao>
+          </Link>
+        ))}
     </div>
   );
 }
 
-function formatarData(iso: string | null): string {
-  if (!iso) return "-";
+function formatarData(iso: string): string {
   return new Date(iso).toLocaleDateString("pt-BR");
 }
