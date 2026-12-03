@@ -15,3 +15,29 @@ export function formatarDataHora(iso: string | null): string {
   if (Number.isNaN(data.getTime())) return "-";
   return data.toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
 }
+
+const MESES_CURTOS = [
+  "jan",
+  "fev",
+  "mar",
+  "abr",
+  "mai",
+  "jun",
+  "jul",
+  "ago",
+  "set",
+  "out",
+  "nov",
+  "dez",
+];
+
+/**
+ * "2026-12" → "dez/2026".
+ * Sem `Date`, para o rótulo não deslocar de mês por fuso horário.
+ */
+export function formatarMes(mes: string): string {
+  const [ano, numero] = mes.split("-");
+  const indice = Number(numero) - 1;
+  if (!ano || Number.isNaN(indice) || indice < 0 || indice > 11) return mes;
+  return `${MESES_CURTOS[indice]}/${ano}`;
+}
