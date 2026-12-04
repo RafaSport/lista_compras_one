@@ -4,7 +4,7 @@
  * A tela apenas desenha; quem decide é este hook.
  */
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import {
   MINIMO_DESCRICAO,
@@ -74,11 +74,16 @@ export function useFormularioItem(dados: DadosFormularioItem) {
   }
 
   // Ressincroniza o formulário quando o item alvo muda de fato.
-  // Depende só do id: uma atualização no banco não apaga o que está sendo digitado.
-  // Cobre também o caso de o item chegar depois da montagem do componente.
-  useEffect(() => {
+  // Ajuste durante a renderização, comparando com o id anterior: sem efeito,
+  // não há renderização em cascata. Depende só do id, então uma atualização
+  // no banco não apaga o que está sendo digitado, e o caso de o item chegar
+  // depois da montagem continua coberto.
+  const [idDoItemAnterior, definirIdDoItemAnterior] = useState(itemAtual?.id);
+
+  if (itemAtual?.id !== idDoItemAnterior) {
+    definirIdDoItemAnterior(itemAtual?.id);
     definirValores(valoresIniciaisDoItem(itemAtual, produtos));
-  }, [itemAtual?.id, produtos]);
+  }
 
   const validacao = esquemaItemLista.safeParse({
     descricao: valores.descricao,

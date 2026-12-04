@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { formatarReais, formatarReaisOuTraco } from "./formato-moeda";
+import { formatarReais, formatarReaisCompacto, formatarReaisOuTraco } from "./formato-moeda";
 
 describe("formatarReais", () => {
   it("converte centavos em reais", () => {
@@ -29,5 +29,19 @@ describe("formatarReaisOuTraco", () => {
 
   it("formata zero como valor, não como ausência", () => {
     expect(formatarReaisOuTraco(0)).toMatch(/^R\$\s?0,00$/);
+  });
+});
+
+describe("formatarReaisCompacto", () => {
+  it("mostra reais inteiros abaixo de mil", () => {
+    expect(formatarReaisCompacto(45000)).toBe("450");
+  });
+
+  it("abrevia milhares com uma decimal", () => {
+    expect(formatarReaisCompacto(123456)).toBe("1,2k");
+  });
+
+  it("remove decimal em milhares grandes", () => {
+    expect(formatarReaisCompacto(1234567)).toBe("12k");
   });
 });
