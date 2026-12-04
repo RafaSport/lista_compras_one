@@ -1,8 +1,9 @@
-import { Suspense, type ReactNode } from "react";
-import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { BarraInferior } from "@/components/navegacao/barra-inferior";
 import { Cabecalho } from "@/components/navegacao/cabecalho";
+import { IndicadorSincronizacao } from "@/components/sincronizacao/indicador-sincronizacao";
+import { redirect } from "next/navigation";
+import { Suspense, type ReactNode } from "react";
 
 // Casca de todas as rotas privadas.
 // Verifica a sessão no servidor antes de renderizar qualquer tela protegida.
@@ -15,6 +16,8 @@ async function ConteudoProtegido({ children }: { children: ReactNode }) {
 
   return (
     <div className="bg-background flex h-full flex-col overflow-hidden">
+      {/* Pendências de envio ao servidor */}
+      <IndicadorSincronizacao />
       {/* Cabeçalho já traz a própria linha divisória abaixo dele */}
       <Cabecalho />
 
