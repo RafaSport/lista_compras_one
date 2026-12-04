@@ -1,14 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import type { Compra, ItemCompra, OperacaoSincronizacao } from "../types/banco-local";
-import {
-  atrasoEmMinutos,
-  contarPendentes,
-  interpretarResultados,
-  montarLoteDeEnvio,
-  podeEnviarAgora,
-  selecionarLote,
-} from "./sincronizacao";
+import type { OperacaoSincronizacao } from "../types/banco-local";
+import { atrasoEmMinutos, contarPendentes, podeEnviarAgora, selecionarLote } from "./sincronizacao";
 
 const AGORA = new Date("2026-12-03T12:00:00.000Z");
 
@@ -28,46 +21,6 @@ function operacao(
     excluido_em: null,
     ...parcial,
   } as OperacaoSincronizacao;
-}
-
-function compra(parcial: Partial<Compra> & Pick<Compra, "id">): Compra {
-  return {
-    supermercado_id: "mercado-1",
-    tipo_lista_id: "lista-1",
-    situacao: "finalizada",
-    valor_total: 10000,
-    criada_em: "2026-12-03T10:00:00.000Z",
-    fechada_em: "2026-12-03T10:30:00.000Z",
-    finalizada_em: "2026-12-03T11:00:00.000Z",
-    salva_em: null,
-    versao: 2,
-    estado_sincronizacao: "pendente",
-    atualizado_em: "2026-12-03T11:00:00.000Z",
-    excluido_em: null,
-    ...parcial,
-  } as Compra;
-}
-
-function item(parcial: Partial<ItemCompra> & Pick<ItemCompra, "id">): ItemCompra {
-  return {
-    compra_id: "compra-1",
-    produto_id: "produto-1",
-    situacao: "comprado",
-    quantidade: 2,
-    conteudo: 1,
-    unidade: "kg",
-    valor_unitario: 5000,
-    valor_item: 10000,
-    unidade_base: "kg",
-    preco_unidade_base: 5000,
-    comprado_em: "2026-12-03T11:00:00.000Z",
-    criado_em: "2026-12-03T10:00:00.000Z",
-    versao: 2,
-    estado_sincronizacao: "pendente",
-    atualizado_em: "2026-12-03T11:00:00.000Z",
-    excluido_em: null,
-    ...parcial,
-  } as ItemCompra;
 }
 
 describe("atrasoEmMinutos", () => {
@@ -142,86 +95,6 @@ describe("selecionarLote", () => {
     );
 
     expect(lote.map((operacao) => operacao.id)).toEqual(["pronta"]);
-  });
-});
-
-describe("montarLoteDeEnvio", () => {
-  it("junta a compra com os itens dela", () => {
-    const lote = montarLoteDeEnvio(
-      [operacao({ id: "op-1", compra_id: "compra-1" })],
-      [compra({ id: "compra-1" })],
-      [
-        item({ id: "item-1", compra_id: "compra-1" }),
-        item({ id: "item-2", compra_id: "compra-1" }),
-      ],
-    );
-
-    expect(lote).toHaveLength(1);
-    expect(lote[0]?.itens).toHaveLength(2);
-  });
-
-  it("descarta operação sem compra no aparelho", () => {
-    expect(montarLoteDeEnvio([operacao({ id: "op-1" })], [], [])).toEqual([]);
-  });
-
-  it("descarta compra que não está finalizada", () => {
-    const lote = montarLoteDeEnvio(
-      [operacao({ id: "op-1", compra_id: "compra-1" })],
-      [compra({ id: "compra-1", situacao: "em_aberto" })],
-      [],
-    );
-
-    expect(lote).toEqual([]);
-  });
-});
-
-describe("interpretarResultados", () => {
-  it("conclui a operação que subiu e guarda o carimbo do servidor", () => {
-    const [atualizacao] = interpretarResultados(
-      [operacao({ id: "op-1", compra_id: "compra-1" })],
-      [{ compraId: "compra-1", sucesso: true, salvaEm: "2026-12-03T12:05:00.000Z" }],
-    );
-
-    expect(atualizacao).toEqual({
-      tipo: "concluir",
-      operacaoId: "op-1",
-      salvaEm: "2026-12-03T12:05:00.000Z",
-    });
-  });
-
-  it("registra falha com a mensagem do servidor", () => {
-    const [atualizacao] = interpretarResultados(
-      [operacao({ id: "op-1", compra_id: "compra-1" })],
-      [{ compraId: "compra-1", sucesso: false, erro: "Produto não encontrado." }],
-    );
-
-    expect(atualizacao).toEqual({
-      tipo: "falhar",
-      operacaoId: "op-1",
-      erro: "Produto não encontrado.",
-    });
-  });
-
-  it("usa mensagem padrão quando o servidor não informa erro", () => {
-    const [atualizacao] = interpretarResultados(
-      [operacao({ id: "op-1", compra_id: "compra-1" })],
-      [{ compraId: "compra-1", sucesso: false }],
-    );
-
-    expect(atualizacao).toEqual({
-      tipo: "falhar",
-      operacaoId: "op-1",
-      erro: "Falha ao sincronizar.",
-    });
-  });
-
-  it("ignora resultado de compra fora do lote enviado", () => {
-    expect(
-      interpretarResultados(
-        [operacao({ id: "op-1", compra_id: "compra-1" })],
-        [{ compraId: "compra-9", sucesso: true }],
-      ),
-    ).toEqual([]);
   });
 });
 

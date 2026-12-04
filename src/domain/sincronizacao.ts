@@ -1,5 +1,5 @@
-/** Regras puras da sincronização: o que enviar, quando repetir e o que fazer com a resposta. */
-import type { Compra, ItemCompra, OperacaoSincronizacao } from "../types/banco-local";
+/** Regras puras da sincronização: o que enviar e quando repetir. */
+import type { OperacaoSincronizacao } from "../types/banco-local";
 
 /** Compras por requisição. Lote pequeno mantém a resposta rápida no celular. */
 export const LIMITE_LOTE = 5;
@@ -46,77 +46,6 @@ export function selecionarLote(
     .filter((operacao) => podeEnviarAgora(operacao, agora, maxTentativas))
     .sort((a, b) => a.criada_em.localeCompare(b.criada_em))
     .slice(0, limite);
-}
-
-export type CompraParaEnvio = {
-  compra: Compra;
-  itens: ItemCompra[];
-};
-
-/**
- * Monta o corpo do envio a partir das operações selecionadas.
- * Operação cuja compra saiu do aparelho ou não está finalizada é descartada:
- * o servidor só aceita compra finalizada com todos os itens comprados.
- */
-export function montarLoteDeEnvio(
-  operacoes: OperacaoSincronizacao[],
-  compras: Compra[],
-  itens: ItemCompra[],
-): CompraParaEnvio[] {
-  const compraPorId = new Map(compras.map((compra) => [compra.id, compra]));
-
-  return operacoes.flatMap((operacao) => {
-    const compra = compraPorId.get(operacao.compra_id);
-    if (!compra || compra.situacao !== "finalizada") return [];
-
-    return [
-      {
-        compra,
-        itens: itens.filter((item) => item.compra_id === compra.id),
-      },
-    ];
-  });
-}
-
-export type ResultadoEnvio = {
-  compraId: string;
-  sucesso: boolean;
-  erro?: string;
-  salvaEm?: string;
-};
-
-export type AtualizacaoFila =
-  | { tipo: "concluir"; operacaoId: string; salvaEm: string }
-  | { tipo: "falhar"; operacaoId: string; erro: string };
-
-/** Traduz a resposta do servidor em mudanças na fila local. */
-export function interpretarResultados(
-  operacoes: OperacaoSincronizacao[],
-  resultados: ResultadoEnvio[],
-): AtualizacaoFila[] {
-  const operacaoPorCompra = new Map(operacoes.map((operacao) => [operacao.compra_id, operacao]));
-  const atualizacoes: AtualizacaoFila[] = [];
-
-  for (const resultado of resultados) {
-    const operacao = operacaoPorCompra.get(resultado.compraId);
-    if (!operacao) continue;
-
-    if (resultado.sucesso) {
-      atualizacoes.push({
-        tipo: "concluir",
-        operacaoId: operacao.id,
-        salvaEm: resultado.salvaEm ?? operacao.atualizado_em,
-      });
-    } else {
-      atualizacoes.push({
-        tipo: "falhar",
-        operacaoId: operacao.id,
-        erro: resultado.erro ?? "Falha ao sincronizar.",
-      });
-    }
-  }
-
-  return atualizacoes;
 }
 
 /** Quantas compras ainda faltam subir. Alimenta o indicador de pendências. */
