@@ -6,6 +6,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: "Lista de Compras",
     short_name: "Compras",
     description: "Monte a lista em casa e compare preços por litro, quilo e unidade.",
+    id: "/inicio",
     start_url: "/inicio",
     scope: "/",
     display: "standalone",
