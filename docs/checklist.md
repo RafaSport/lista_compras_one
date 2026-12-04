@@ -187,7 +187,7 @@
 - [x] Confirmado: nenhuma tela chama `abrirBanco` direto, só os hooks
 
 ---
-## 9. Telas (20 no total)
+## 9. Telas (17 no total)
 ### 9.1 Implementadas (16)
 - [x] `/` — 6 linhas, redireciona para área autenticada
 - [x] `/login` — 95 linhas
@@ -206,29 +206,27 @@
 - [x] `/historico/mercado/[mercadoId]`
 - [x] `/estatisticas` — 128 linhas; total, ticket médio, gráfico mensal e rankings
 
-### 9.2 Stubs a construir (4)
-- [ ] `/cadastros` — 8 linhas
-- [ ] `/cadastros/produtos` — 8 linhas
-- [ ] `/cadastros/supermercados` — 8 linhas
-- [ ] `/comparar` — 8 linhas
-
-### 9.3 Removidas
+### 9.2 Stubs removidos
+- [x] `/cadastros` — removida em 04/12/2026
+- [x] `/cadastros/produtos` — removida em 04/12/2026
+- [x] `/cadastros/supermercados` — removida em 04/12/2026
 - [x] `/compras/[id]/fechamento` — removida em 04/12/2026: repetia total e progresso já visíveis
-- [x] `/cadastros/tipos-lista` — tipos de lista vivem em `/listas`
+- [x] `/cadastros/tipos-lista` — removida; tipos de lista vivem em `/listas`
+- [x] `/comparar` — removida em 04/12/2026
 
-### 9.4 Regras transversais
+### 9.3 Regras transversais
 - [x] Barra inferior com cinco atalhos: Início, Listas, Compras, Histórico, Estatísticas
 - [x] Regra de entrada por código da compra: `em_montagem` → montar, `em_aberto` → comprar, `finalizada` → detalhe
 - [x] Quatro estados confirmados em `/listas/[id]`, `/compras/[id]/comprar` e `/estatisticas`
-- [ ] Quatro estados nas 13 telas restantes
+- [ ] Quatro estados nas telas restantes que usam "Carregando..." cru: `/inicio`, `/listas`, `/listas/nova`, `/historico`
 
-### 9.5 Resumo
+### 9.4 Resumo
 | Estado                  | Telas  |
 | ----------------------- | ------ |
 | Implementadas           | 16     |
-| Stubs a construir       | 4      |
-| Ausentes                | 1      |
-| **Total**               | **21** |
+| Pendentes               | 1      |
+| Ausentes                | 0      |
+| **Total**               | **17** |
 
 ---
 ## 10. PWA e offline
