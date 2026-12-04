@@ -226,17 +226,11 @@ export async function listarPendencias(banco: BancoLocal): Promise<Pendencia[]> 
  * Zera as tentativas para a operação voltar a ser enviada.
  * Sem isso, quem chega ao limite fica na fila para sempre.
  */
-export async function reiniciarOperacoes(
-  banco: BancoLocal,
-  compraIds: string[],
-): Promise<void> {
+export async function reiniciarOperacoes(banco: BancoLocal, compraIds: string[]): Promise<void> {
   const agora = new Date().toISOString();
 
   for (const compraId of compraIds) {
-    const operacao = await banco.fila_sincronizacao
-      .where("compra_id")
-      .equals(compraId)
-      .first();
+    const operacao = await banco.fila_sincronizacao.where("compra_id").equals(compraId).first();
     if (!operacao) continue;
 
     await banco.fila_sincronizacao.put({
