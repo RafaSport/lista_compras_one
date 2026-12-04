@@ -1,24 +1,18 @@
 # Checklist do Projeto — Lista de Compras
-
 > Documento de acompanhamento do desenvolvimento.
 > Legenda: `[x]` concluído e verificado · `[ ]` pendente · `[?]` existe no código mas não foi inspecionado a fundo.
-
-**Última atualização:** 27/11/2026
+**Última atualização:** 04/12/2026
 
 ## Visão geral
-
 | Estado            | Quantidade | Descrição                                 |
 | ----------------- | ---------- | ----------------------------------------- |
-| `[x]` Concluído   | 52         | Confirmado no código com testes passando  |
-| `[ ]` Pendente    | 14         | Ausente no repositório ou incompleto      |
-| `[?]` A verificar | 8          | Existe no código mas não foi inspecionado |
+| `[x]` Concluído   | 122        | Confirmado no código com testes passando  |
+| `[ ]` Pendente    | 40         | Ausente no repositório ou incompleto      |
+| `[?]` A verificar | 23         | Existe no código mas não foi inspecionado |
 
 ---
-
 ## 1. Autenticação e sessão
-
 ### 1.1 Sessão no servidor
-
 - [x] Sessão JWT com estratégia `jwt` em `src/auth.ts`
 - [ ] Duração da sessão em 50 dias (hoje está 8 horas — divergente do RNF04)
 - [ ] Renovação deslizante a cada acesso com internet
@@ -28,7 +22,6 @@
 - [x] Tipos extras da sessão em `src/types/next-auth.d.ts`
 
 ### 1.2 Proteção de rotas
-
 - [x] Proxy em `src/proxy.ts` com `ROTAS_PUBLICAS = /login` e `/cadastro`
 - [x] Redirecionamento para `/login` com `?destino=` quando sem sessão
 - [x] Redirecionamento de usuário logado em rota pública para `/inicio`
@@ -36,7 +29,6 @@
 - [ ] Remover dependência de `tornarCookieSessaoTemporario` (arquivo órfão)
 
 ### 1.3 Marcador de sessão local (documento 5.2)
-
 - [ ] Criar banco Dexie `lista-de-compras-sessao`
 - [ ] Campos `usuario_id`, `nome` e `valido_ate`
 - [ ] Criado após login com internet
@@ -47,9 +39,7 @@
 - [ ] Validade de 50 dias alinhada ao RNF04
 
 ---
-
 ## 2. Cadastro e login
-
 - [x] Rota `POST /api/cadastro` em `src/app/api/cadastro/route.ts`
 - [x] Schema `cadastroSchema` unificado em `src/schemas/senha.ts`
 - [x] Validação de senha: mínimo 8 caracteres, ao menos uma letra e um número
@@ -66,9 +56,7 @@
 - [ ] Decidir destino da rota órfã `src/app/api/usuarios/route.ts`
 
 ---
-
 ## 3. Layout e mobile-first
-
 - [x] Layout raiz com `h-full` e `overflow-hidden` em `src/app/layout.tsx`
 - [x] Layout público com cabeçalho fixo e miolo rolável em `src/app/(publico)/layout.tsx`
 - [x] Formulário com rolagem interna em `src/components/forms/formulario.tsx`
@@ -81,9 +69,7 @@
 - [?] Alvo de toque mínimo de 44px em todos os elementos interativos
 
 ---
-
 ## 4. Banco local (Dexie)
-
 - [x] Esquema do banco em `src/local-db/esquema.ts`
 - [x] Abertura do banco em `src/local-db/abrir-banco.ts`
 - [x] Um banco por usuário com nome `lista-de-compras-<usuario_id>`
@@ -98,15 +84,15 @@
 - [x] Repositório de supermercados
 - [x] Repositório de tipos-lista
 - [x] Repositório de resumo-precos
+- [x] Repositório de sincronização (`montarEnvio`, `marcarConcluida`, `marcarFalha`)
+- [x] Orquestração do envio em `src/local-db/sincronizar.ts`
+- [x] `resumo_precos` reconstruível a partir de `itens_compra`
 - [?] Regra: excluir cadastro com histórico vira `ativo = false`
 - [?] Regra: editar item de compra altera só `itens_compra`
 - [?] Regra: compra finalizada é imutável
-- [ ] `resumo_precos` reconstruível a partir de `itens_compra`
 
 ---
-
 ## 5. Regras de domínio (todas com teste)
-
 - [x] `calcular-preco-unidade-base.ts` (8 testes)
 - [x] `calcular-total-compra.ts` (4 testes)
 - [x] `calcular-ultimo-e-media.ts` (7 testes)
@@ -116,13 +102,16 @@
 - [x] `gerar-login.ts` (6 testes)
 - [x] `pode-finalizar-compra.ts` (5 testes)
 - [x] `validar-senha.ts` (7 testes)
+- [x] `estatisticas.ts` (7 testes)
+- [x] `formato-data.ts` — `formatarMes` (2 testes)
+- [x] `formato-moeda.ts` — `formatarReaisCompacto`
+- [x] `sincronizacao.ts` — lote, backoff e pendências (10 testes)
+- [?] `comprar-compra.ts`
+- [?] `historico-por-mercado.ts`
 
 ---
-
 ## 6. API REST
-
 ### 6.1 Rotas de coleção
-
 - [x] `POST /api/compras` com `server-only`, sessão e validação Zod
 - [x] `POST /api/compras` idempotente por UUID com upsert em transação
 - [x] `GET` e `POST /api/produtos`
@@ -130,7 +119,6 @@
 - [x] `GET` e `POST /api/tipos-lista`
 
 ### 6.2 Rotas de item
-
 - [x] `PATCH` e `DELETE /api/compras/[id]`
 - [x] `PATCH` e `DELETE /api/produtos/[id]`
 - [x] `PATCH` e `DELETE /api/supermercados/[id]`
@@ -141,7 +129,6 @@
 - [x] Retorno 404 para registro de outro usuário, nunca 403
 
 ### 6.3 Pendências de API
-
 - [ ] Criar `GET /api/sincronizacao` em `src/app/api/sincronizacao/route.ts`
 - [ ] Devolver cadastros e histórico do usuário logado
 - [?] Teste: `POST /api/compras` sem sessão devolve 401
@@ -150,15 +137,17 @@
 - [?] Teste: id de outro usuário devolve 404
 
 ---
-
 ## 7. Sincronização
-
-- [x] Fila de compras pendentes em `src/sync/fila.ts` (3 testes)
-- [x] Resolução de conflitos em `src/sync/conflitos.ts` (2 testes)
-- [ ] Integração da fila com `POST /api/compras`
-- [ ] Preencher `salva_em` após envio bem-sucedido
-- [ ] Tentativa automática ao abrir com internet
-- [ ] Tentativa automática quando a conexão volta (listener de evento `online`)
+- [x] Fila de compras pendentes em `fila_sincronizacao` (`src/local-db/esquema.ts`)
+- [x] Resolução de conflitos: `Serializable` no Prisma e retorno 409
+- [x] Integração da fila com `POST /api/compras` em `src/local-db/sincronizar.ts`
+- [x] Preencher `salva_em` após envio bem-sucedido (`marcarConcluida`)
+- [x] Registrar falha com `tentativas` e `ultimo_erro` (`marcarFalha`)
+- [x] Backoff exponencial com limite de 5 tentativas
+- [x] Tentativa automática ao abrir com internet (`use-sincronizacao.ts`)
+- [x] Tentativa automática quando a conexão volta (listener `online`)
+- [x] Indicador de pendências no layout protegido
+- [x] Parar a rodada quando o servidor devolve 401
 - [ ] Botão manual de sincronização
 - [ ] Tela `/pendentes` em `src/app/(protegido)/pendentes/page.tsx`
 - [ ] Listar compras finalizadas sem `salva_em` no Início
@@ -166,76 +155,83 @@
 - [ ] Reconstruir `resumo_precos` após download
 
 ---
-
-## 8. Hooks
-
+## 8. Hooks (23 no total)
+### 8.1 Com teste
 - [x] `use-compras.ts` (5 testes)
 - [x] `use-consulta-reativa.ts` (4 testes)
+- [x] `use-escrita-tipos-lista.ts`
+- [x] `use-estado-inicial.ts`
 - [x] `use-itens-compra.ts` (4 testes)
 - [x] `use-itens-lista.ts` (5 testes)
 - [x] `use-produtos.ts` (4 testes)
 - [x] `use-resumo-precos.ts` (3 testes)
 - [x] `use-supermercados.ts` (5 testes)
 - [x] `use-tipos-lista.ts` (5 testes)
+
+### 8.2 Sem teste
+- [x] `use-sincronizacao.ts` — criado em 04/12/2026
+- [x] `use-dados-comprar.ts`
+- [x] `use-formulario-item.ts`
+- [?] `use-comprar-compra.ts`
+- [?] `use-contagem-itens-lista.ts`
+- [?] `use-dados-formulario-item.ts`
+- [?] `use-dados-montagem.ts`
+- [?] `use-escrita-montagem.ts`
+- [?] `use-montagem-compra.ts`
+- [?] `use-nova-compra.ts`
+- [?] `use-resumo-compras.ts`
+- [?] `use-resumos-precos.ts`
+- [?] `use-voltar.ts`
+
+### 8.3 Regra
 - [x] Confirmado: nenhuma tela chama `abrirBanco` direto, só os hooks
 
 ---
+## 9. Telas (20 no total)
+### 9.1 Implementadas (16)
+- [x] `/` — 6 linhas, redireciona para área autenticada
+- [x] `/login` — 95 linhas
+- [x] `/cadastro` — 162 linhas
+- [x] `/inicio` — 119 linhas
+- [x] `/listas` — 156 linhas
+- [x] `/listas/nova` — 145 linhas
+- [x] `/listas/[id]` — quatro estados completos (Esqueleto, Vazio, Erro, sucesso)
+- [x] `/listas/[id]/novo` — cadastro e edição via `?id=`, com aviso central
+- [x] `/compras` — 148 linhas; seções por situação, progresso, valor parcial, excluir
+- [x] `/compras/nova` — 26 linhas
+- [x] `/compras/[id]/montar` — seleção de itens, quantidade ajustável, envio ao mercado
+- [x] `/compras/[id]/comprar` — itens, desfazer, diálogo de edição, confirmação de finalização
+- [x] `/historico` — 84 linhas
+- [x] `/historico/[id]`
+- [x] `/historico/mercado/[mercadoId]`
+- [x] `/estatisticas` — 128 linhas; total, ticket médio, gráfico mensal e rankings
 
-## 9. Telas
+### 9.2 Stubs a construir (4)
+- [ ] `/cadastros` — 8 linhas
+- [ ] `/cadastros/produtos` — 8 linhas
+- [ ] `/cadastros/supermercados` — 8 linhas
+- [ ] `/comparar` — 8 linhas
 
-### 9.1 Concluídas
+### 9.3 Removidas
+- [x] `/compras/[id]/fechamento` — removida em 04/12/2026: repetia total e progresso já visíveis
+- [x] `/cadastros/tipos-lista` — tipos de lista vivem em `/listas`
 
-- [x] `/login`
-- [x] `/cadastro`
-- [x] `/listas/[id]` — única tela com os quatro estados completos (Esqueleto, Vazio, Erro, sucesso)
-- [x] `/listas/[id]/novo` — cadastro e edição de item via `?id=`, com aviso central
-- [x] `/cadastros/tipos-lista` — rota eliminada; tipos de lista vivem em `/listas`
-
-### 9.2 Funcionais, faltam estados de tela
-
-- [ ] `/inicio` — 120 linhas; exibe "Carregando..." em texto cru, sem `Esqueleto`, `Vazio` e `Erro`
-- [ ] `/listas` — 156 linhas; exibe "Carregando..." em texto cru
-- [ ] `/listas/nova` — 147 linhas; exibe "Carregando..." em texto cru
-
-### 9.3 A construir (hoje são stubs de 9 linhas)
-
-- [x] `/compras` — seções por situação, progresso, valor parcial, excluir; botão Nova leva a `/compras/nova`
-- [x] `/compras/nova`
-- [x] `/compras/[id]/montar` — seleção de itens, quantidade ajustável, resumo e envio ao mercado
-- [ ] `/compras/[id]/comprar`
-- [ ] `/compras/[id]/fechamento`
-- [ ] `/historico`
-- [ ] `/historico/[id]`
-- [ ] `/cadastros`
-- [ ] `/cadastros/produtos`
-- [ ] `/cadastros/supermercados`
-- [ ] `/comparar`
-- [ ] `/estatisticas`
-
-### 9.4 Ausentes
-
-- [ ] `/pendentes` — depende de `GET /api/sincronizacao`
-
-### 9.5 Regras transversais
-
+### 9.4 Regras transversais
 - [x] Barra inferior com cinco atalhos: Início, Listas, Compras, Histórico, Estatísticas
-- [ ] Regra de entrada por código da compra: `em_montagem` → montar, `em_aberto` → comprar, `finalizada` → detalhe
-- [ ] Toda tela que busca dados trata os quatro estados: carregando, vazio, erro e sucesso
+- [x] Regra de entrada por código da compra: `em_montagem` → montar, `em_aberto` → comprar, `finalizada` → detalhe
+- [x] Quatro estados confirmados em `/listas/[id]`, `/compras/[id]/comprar` e `/estatisticas`
+- [ ] Quatro estados nas 13 telas restantes
 
-### 9.6 Resumo
-
-| Estado                      | Telas  |
-| --------------------------- | ------ |
-| Concluídas                  | 4      |
-| Funcionais, a polir estados | 3      |
-| Stubs a construir           | 13     |
-| Ausentes                    | 1      |
-| **Total**                   | **21** |
+### 9.5 Resumo
+| Estado                  | Telas  |
+| ----------------------- | ------ |
+| Implementadas           | 16     |
+| Stubs a construir       | 4      |
+| Ausentes                | 1      |
+| **Total**               | **21** |
 
 ---
-
 ## 10. PWA e offline
-
 - [ ] Manifest em `src/app/manifest.ts` ou `public/manifest.webmanifest`
 - [ ] Ícones do PWA em `public/`
 - [ ] Service worker com Serwist configurado em `next.config.ts`
@@ -246,23 +242,22 @@
 - [ ] Teste de uso completo em modo avião
 
 ---
-
 ## 11. Qualidade e infraestrutura
-
-- [x] 174 testes passando em 33 arquivos
+- [x] `npm test` com 174+ testes passando
 - [x] `tsc --noEmit` limpo
-- [x] ESLint sem erros (2 warnings de import não usado em `src/app/(protegido)/layout.tsx`)
-- [x] Alias `server-only` no `vitest.config.mts`
+- [x] ESLint sem erros e sem warnings
 - [x] Prettier configurado com `formatar:verificar`
+- [x] `npx prisma validate` limpo
+- [x] `TipoLista` corrigido no `schema.prisma`; model duplicado `ItensLista` removido
+- [x] `npx prisma generate` concluído
+- [x] Alias `server-only` no `vitest.config.mts`
 - [ ] Resolver 8 vulnerabilidades do `npm audit` sem usar `--force`
 - [ ] Aprovar scripts de instalação do Prisma se necessário
 - [ ] Decidir destino dos arquivos órfãos: `cookie-sessao.ts`, `codigo-convite.ts`, `codigo-convite.test.ts`, `usuarios/route.ts`
 - [ ] Fazer commit do trabalho realizado
 
 ---
-
 ## 12. Documentação
-
 - [x] `docs/01-requisitos.md`
 - [x] `docs/02-navegacao.md`
 - [x] `docs/03-modelo-de-dados.md`
@@ -274,9 +269,7 @@
 - [ ] Atualizar RNF04 nos documentos: hoje diz 50 dias, o código usa 8 horas
 
 ---
-
 ## 13. Divergências conhecidas
-
 | Item                     | Documento diz                                | Código faz                                    |
 | ------------------------ | -------------------------------------------- | --------------------------------------------- |
 | Duração da sessão        | 50 dias (RNF04)                              | 8 horas em `src/auth.ts`                      |
@@ -284,15 +277,16 @@
 | Marcador de sessão local | Obrigatório (seção 5.2)                      | Não existe                                    |
 | Tela `/pendentes`        | Existe na arquitetura de sincronização       | Não existe                                    |
 | `GET /api/sincronizacao` | Existe na arquitetura                        | Não existe                                    |
+| Tela de fechamento       | Existe na arquitetura                        | Removida em 04/12/2026                        |
+| Rota de sincronização    | `POST /api/sincronizacao` dedicada           | Reaproveita `POST /api/compras`               |
 | PWA instalável           | Manifest, ícones e service worker            | Só SVGs padrão do Next em `public/`           |
 | Itens da lista padrão    | `/cadastros/tipos-lista/[tipoListaId]/itens` | `/listas/[id]`                                |
 | Tela inicial             | `/` como Início                              | `/inicio` autenticado; `/` é a página pública |
 | Menu de cadastros        | Inclui Tipos de lista                        | Tipos de lista ficam em `/listas`             |
 
 ---
-
 ## 14. Próxima etapa recomendada
-
-A próxima etapa é criar o **marcador de sessão local**, porque ele é regra inviolável em três documentos e é o que permite abrir o app sem internet por 50 dias, atendendo ao RNF01 e ao RNF04. Antes disso, alinhar a duração da sessão em `src/auth.ts` para 50 dias, já que os dois andam juntos.
-
-Depois: `GET /api/sincronizacao` e a tela `/pendentes` para fechar o fluxo de sincronização. Por fim, o PWA com manifest, ícones e service worker.
+1. Criar o **marcador de sessão local** e alinhar a duração da sessão para 50 dias em `src/auth.ts`.
+2. `GET /api/sincronizacao` e a tela `/pendentes` para fechar o fluxo de download.
+3. PWA com manifest, ícones e service worker.
+4. Construir os 4 stubs: `/cadastros`, `/cadastros/produtos`, `/cadastros/supermercados`, `/comparar`.
