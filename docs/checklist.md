@@ -205,6 +205,8 @@
 - [x] `/historico/[id]`
 - [x] `/historico/mercado/[mercadoId]`
 - [x] `/estatisticas` — 128 linhas; total, ticket médio, gráfico mensal e rankings
+- [x] Botão manual de sincronização
+- [x] Tela /pendentes → substituída pelo diálogo, sem rota nova
 
 ### 9.2 Stubs removidos
 - [x] `/cadastros` — removida em 04/12/2026

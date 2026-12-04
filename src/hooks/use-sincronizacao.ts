@@ -1,8 +1,9 @@
 "use client";
 /** Observa a fila local, envia ao servidor e expõe as pendências para a tela. */
-import { useCallback, useEffect, useRef, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
+import { useCallback, useEffect, useRef, useState } from "react";
 
+import { baixarDoServidor } from "@/local-db/repositories/download";
 import { abrirBanco } from "../local-db/abrir-banco";
 import {
   listarPendencias,
@@ -50,6 +51,23 @@ export function useSincronizacao(usuarioId: string) {
     return () => window.removeEventListener("online", aoVoltarOnline);
   }, [sincronizar]);
 
+  const [baixando, definirBaixando] = useState(false);
+  const jaBaixou = useRef(false);
+
+  // Primeira abertura com internet: traz o histórico do servidor.
+  // Roda uma vez por montagem e não bloqueia a tela se falhar.
+  useEffect(() => {
+    if (!banco || jaBaixou.current || !navigator.onLine) return;
+
+    jaBaixou.current = true;
+    definirBaixando(true);
+    baixarDoServidor(banco)
+      .catch(() => {
+        // Falha silenciosa: o que está no aparelho continua funcionando.
+      })
+      .finally(() => definirBaixando(false));
+  }, [banco]);
+
   /** Devolve as travadas para a fila e envia na sequência. */
   const tentarNovamente = useCallback(async () => {
     if (!banco) return;
@@ -61,5 +79,5 @@ export function useSincronizacao(usuarioId: string) {
     await sincronizar();
   }, [banco, pendencias, sincronizar]);
 
-  return { pendencias, sincronizando, resultado, sincronizar, tentarNovamente };
+  return { pendencias, sincronizando, resultado, sincronizar, tentarNovamente, baixando };
 }
