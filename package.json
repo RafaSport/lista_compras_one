@@ -5,13 +5,14 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build && serwist build",
-    "sw": "serwist build",
     "start": "next start",
     "lint": "eslint",
     "tipos": "tsc --noEmit",
     "verificar": "npm run lint && npm run tipos && npm run formatar:verificar",
     "test": "vitest run",
-    "formatar:verificar": "prettier --check ."
+    "formatar:verificar": "prettier --check .",
+    "sw": "serwist build",
+    "postinstall": "prisma generate"
   },
   "dependencies": {
     "@auth/prisma-adapter": "^2.11.3",

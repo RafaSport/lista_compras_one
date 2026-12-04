@@ -19,8 +19,8 @@
 ### 1.1 Sessão no servidor
 
 - [x] Sessão JWT com estratégia `jwt` em `src/auth.ts`
-- [ ] Duração da sessão em 50 dias (hoje está 8 horas — divergente do RNF04)
-- [ ] Renovação deslizante a cada acesso com internet
+- [x] Duração da sessão em 50 dias (hoje está 8 horas — divergente do RNF04)
+- [x] Renovação deslizante a cada acesso com internet
 - [x] Cookie `httpOnly`, `sameSite: lax`, `secure` em produção
 - [x] Callback `jwt` preenchendo `token.id` com o id do usuário
 - [x] Callback `session` expondo `session.user.id`
@@ -36,14 +36,14 @@
 
 ### 1.3 Marcador de sessão local (documento 5.2)
 
-- [ ] Criar banco Dexie `lista-de-compras-sessao`
-- [ ] Campos `usuario_id`, `nome` e `valido_ate`
-- [ ] Criado após login com internet
-- [ ] Renovado a cada acesso com internet
-- [ ] Guarda no cliente que consulta o marcador antes de abrir dados
-- [ ] Sem marcador válido, redireciona para `/login` sem abrir dados
-- [ ] Logout apaga o marcador
-- [ ] Validade de 50 dias alinhada ao RNF04
+- [x] Criar banco Dexie `lista-de-compras-sessao`
+- [x] Campos `usuario_id`, `nome` e `valido_ate`
+- [x] Criado após login com internet
+- [x] Renovado a cada acesso com internet
+- [x] Guarda no cliente que consulta o marcador antes de abrir dados
+- [x] Sem marcador válido, redireciona para `/login` sem abrir dados
+- [x] Logout apaga o marcador
+- [x] Validade de 50 dias alinhada ao RNF04
 
 ---
 
@@ -149,8 +149,8 @@
 
 ### 6.3 Pendências de API
 
-- [ ] Criar `GET /api/sincronizacao` em `src/app/api/sincronizacao/route.ts`
-- [ ] Devolver cadastros e histórico do usuário logado
+- [x] Criar `GET /api/sincronizacao` em `src/app/api/sincronizacao/route.ts`
+- [x] Devolver cadastros e histórico do usuário logado
 - [?] Teste: `POST /api/compras` sem sessão devolve 401
 - [?] Teste: `POST /api/compras` com payload inválido devolve 400 e não grava
 - [?] Teste: enviar a mesma compra duas vezes cria um registro só
@@ -170,11 +170,11 @@
 - [x] Tentativa automática quando a conexão volta (listener `online`)
 - [x] Indicador de pendências no layout protegido
 - [x] Parar a rodada quando o servidor devolve 401
-- [ ] Botão manual de sincronização
-- [ ] Tela `/pendentes` em `src/app/(protegido)/pendentes/page.tsx`
+- [x] Botão manual de sincronização
+- [x] Tela `/pendentes` substituída pelo diálogo, igual já está em 9.1.
 - [ ] Listar compras finalizadas sem `salva_em` no Início
-- [ ] Download em aparelho novo via `GET /api/sincronizacao`
-- [ ] Reconstruir `resumo_precos` após download
+- [x] Download em aparelho novo via `GET /api/sincronizacao`
+- [x] Reconstruir `resumo_precos` após download
 
 ---
 
@@ -267,10 +267,11 @@
 
 ## 10. PWA e offline
 
-- [ ] Manifest em `src/app/manifest.ts` ou `public/manifest.webmanifest`
-- [ ] Ícones do PWA em `public/`
-- [ ] Service worker com Serwist configurado em `next.config.ts`
-- [ ] Cache da casca do app
+- [x] Manifest em `src/app/manifest.ts` ou `public/manifest.webmanifest`
+- [x] Ícones do PWA em `src/app/icons/[tamanho]/route.tsx`
+- [x] Service worker com Serwist configurado em `next.config.ts`
+- [x] Cache da casca do app
+- [x] sw.js ativado e rodando em produção local
 - [ ] Atualização em segundo plano com aviso de versão nova
 - [ ] Pedido de armazenamento persistente com `navigator.storage.persist()`
 - [ ] Teste de instalação no celular
@@ -280,7 +281,7 @@
 
 ## 11. Qualidade e infraestrutura
 
-- [x] `npm test` com 174+ testes passando
+- [x] `npm test` com 338 testes passando em 49 arquivos
 - [x] `tsc --noEmit` limpo
 - [x] ESLint sem erros e sem warnings
 - [x] Prettier configurado com `formatar:verificar`
@@ -313,14 +314,9 @@
 
 | Item                     | Documento diz                                | Código faz                                    |
 | ------------------------ | -------------------------------------------- | --------------------------------------------- |
-| Duração da sessão        | 50 dias (RNF04)                              | 8 horas em `src/auth.ts`                      |
-| Código de convite        | Obrigatório no cadastro                      | Removido por decisão do usuário               |
-| Marcador de sessão local | Obrigatório (seção 5.2)                      | Não existe                                    |
-| Tela `/pendentes`        | Existe na arquitetura de sincronização       | Não existe                                    |
-| `GET /api/sincronizacao` | Existe na arquitetura                        | Não existe                                    |
+
 | Tela de fechamento       | Existe na arquitetura                        | Removida em 04/12/2026                        |
 | Rota de sincronização    | `POST /api/sincronizacao` dedicada           | Reaproveita `POST /api/compras`               |
-| PWA instalável           | Manifest, ícones e service worker            | Só SVGs padrão do Next em `public/`           |
 | Itens da lista padrão    | `/cadastros/tipos-lista/[tipoListaId]/itens` | `/listas/[id]`                                |
 | Tela inicial             | `/` como Início                              | `/inicio` autenticado; `/` é a página pública |
 | Menu de cadastros        | Inclui Tipos de lista                        | Tipos de lista ficam em `/listas`             |
@@ -329,7 +325,9 @@
 
 ## 14. Próxima etapa recomendada
 
-1. Criar o **marcador de sessão local** e alinhar a duração da sessão para 50 dias em `src/auth.ts`.
-2. `GET /api/sincronizacao` e a tela `/pendentes` para fechar o fluxo de download.
-3. PWA com manifest, ícones e service worker.
-4. Construir os 4 stubs: `/cadastros`, `/cadastros/produtos`, `/cadastros/supermercados`, `/comparar`.
+1. Deploy na Vercel: `postinstall` com `prisma generate` e as variáveis `DATABASE_URL` e `AUTH_SECRET`.
+2. Teste real: instalar no celular e fazer uma compra completa em modo avião.
+3. Polir os quatro estados nas telas que ainda usam "Carregando..." cru: `/inicio`, `/listas`, `/listas/nova`, `/historico`.
+4. Atualizar RNF04 nos documentos para 50 dias, alinhando ao código.
+5. Decidir destino dos arquivos órfãos: `cookie-sessao.ts`, `codigo-convite.ts`, `codigo-convite.test.ts`, `usuarios/route.ts`.
+6. Avaliar `generateStaticParams` em `src/app/icons/[tamanho]/route.tsx` para o ícone sair do modo dinâmico.
