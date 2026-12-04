@@ -5,7 +5,8 @@ import { Formulario } from "@/components/forms/formulario";
 import { CabecalhoPublico } from "@/components/navegacao/cabecalho-publico";
 import { Botao } from "@/components/ui/botao";
 import { LinkTexto } from "@/components/ui/link-texto";
-import { signIn } from "next-auth/react";
+import { gravarMarcadorSessao } from "@/local-db/sessao-local";
+import { getSession, signIn } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 
@@ -46,6 +47,15 @@ function FormularioLogin() {
     if (resultado?.error) {
       setErro("Usuário ou senha inválidos.");
       return;
+    }
+
+    // Guarda o marcador local: é o que permite abrir o app sem internet (RNF01).
+    const sessao = await getSession();
+    if (sessao?.user?.id) {
+      await gravarMarcadorSessao({
+        usuarioId: sessao.user.id,
+        nome: sessao.user.name ?? usuario,
+      });
     }
 
     setUsuario("");

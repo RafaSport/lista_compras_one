@@ -1,11 +1,12 @@
 "use client";
 
-import Link from "next/link";
-import { signOut } from "next-auth/react";
+import { Saudacao } from "@/components/navegacao/saudacao";
 import { Botao } from "@/components/ui/botao";
 import { IconeCarrinho } from "@/components/ui/icone-carrinho";
 import { Separador } from "@/components/ui/separador";
-import { Saudacao } from "@/components/navegacao/saudacao";
+import { apagarMarcadorAtual } from "@/local-db/sessao-local";
+import { signOut } from "next-auth/react";
+import Link from "next/link";
 
 // Cabeçalho fixo das telas privadas.
 // Três colunas: app à esquerda, saudação no centro, ação de sair à direita.
@@ -24,7 +25,9 @@ export function Cabecalho() {
           variante="perigo"
           tamanho="sm"
           className="justify-self-end"
-          onClick={() => signOut({ callbackUrl: "/login" })}
+          onClick={() => {
+            void apagarMarcadorAtual().finally(() => signOut({ callbackUrl: "/login" }));
+          }}
         >
           Sair
         </Botao>

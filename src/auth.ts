@@ -4,9 +4,9 @@ import NextAuth from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import { z } from "zod";
 
-// Sessão de 30 dias com renovação deslizante (RNF04). O prazo cobre o intervalo
+// Sessão de 50 dias com renovação deslizante (RNF04). O prazo cobre o intervalo
 // entre montar a lista em casa e usar no mercado, inclusive sem internet.
-const DURACAO_SESSAO_SEGUNDOS = 60 * 60 * 24 * 30;
+const DURACAO_SESSAO_SEGUNDOS = 60 * 60 * 24 * 50;
 
 // Campos que o formulário de login envia. O nome precisa bater com o que a
 // tela usa em signIn("credentials", { ... }).

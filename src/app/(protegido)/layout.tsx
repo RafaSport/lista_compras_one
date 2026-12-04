@@ -1,6 +1,7 @@
 import { auth } from "@/auth";
 import { BarraInferior } from "@/components/navegacao/barra-inferior";
 import { Cabecalho } from "@/components/navegacao/cabecalho";
+import { GuardaSessao } from "@/components/sessao/guarda-sessao";
 import { IndicadorSincronizacao } from "@/components/sincronizacao/indicador-sincronizacao";
 import { redirect } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
@@ -16,6 +17,8 @@ async function ConteudoProtegido({ children }: { children: ReactNode }) {
 
   return (
     <div className="bg-background flex h-full flex-col overflow-hidden">
+      {/* Marcador local: libera o app sem internet */}
+      <GuardaSessao />
       {/* Pendências de envio ao servidor */}
       <IndicadorSincronizacao />
       {/* Cabeçalho já traz a própria linha divisória abaixo dele */}
