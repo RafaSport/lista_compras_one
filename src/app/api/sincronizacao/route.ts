@@ -1,6 +1,5 @@
 import "server-only";
 
-import { downloadSchema, type Download } from "@/schemas/download";
 import { prisma } from "@/server/prisma";
 import { usuarioAtual } from "@/server/sessao";
 
@@ -32,7 +31,7 @@ export async function GET(): Promise<Response> {
       }),
     ]);
 
-    const corpo = downloadSchema.parse({
+    const corpo = {
       supermercados: supermercados.map((supermercado) => ({
         id: supermercado.id,
         nome: supermercado.nome,
@@ -85,8 +84,9 @@ export async function GET(): Promise<Response> {
           compradoEm: iso(item.compradoEm),
         })),
       })),
-    });
+    };
 
+    // O contrato é validado no aparelho, em baixarDoServidor, com o mesmo schema.
     return Response.json(corpo, { headers: { "Cache-Control": "private, no-store" } });
   } catch {
     return Response.json({ erro: "Não foi possível baixar os dados." }, { status: 500 });
