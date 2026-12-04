@@ -38,6 +38,7 @@ export type DadosComprar = {
   nomeLista: string;
   nomeMercado: string;
   acoes: AcoesItemCompra;
+  finalizar: ReturnType<typeof useCompras>["finalizar"];
 };
 
 export function useDadosComprar(usuarioId: string, compraId: string): DadosComprar {
@@ -74,6 +75,7 @@ export function useDadosComprar(usuarioId: string, compraId: string): DadosCompr
     nomeMercado:
       mercados.dados.find((mercado) => mercado.id === compra?.supermercado_id)?.nome ??
       "Supermercado removido",
+    finalizar: compras.finalizar,
     acoes: {
       comprar: itensCompra.comprar,
       atualizar: itensCompra.atualizar,

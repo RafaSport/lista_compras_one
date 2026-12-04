@@ -1,17 +1,24 @@
 "use client";
 
+import { useSession } from "next-auth/react";
+import { useParams } from "next/navigation";
+import { useState } from "react";
+
 import { CardTotalCompra } from "@/components/compras/card-total-compra";
 import { ItensDaCompra } from "@/components/compras/itens-da-compra";
 import { Erro, Esqueleto } from "@/components/states";
+import { AvisoCentral, type Aviso } from "@/components/ui/aviso-central";
 import { Botao } from "@/components/ui/botao";
 import { CabecalhoTela } from "@/components/ui/cabecalho-tela";
+import { Dialogo } from "@/components/ui/dialogo";
 import { LinkTexto } from "@/components/ui/link-texto";
 import { Redirecionar } from "@/components/ui/redirecionar";
+import { calcularTotalCompra } from "@/domain/calcular-total-compra";
+import { formatarReais } from "@/domain/formato-moeda";
+import { podeFinalizarCompra } from "@/domain/pode-finalizar-compra";
 import { rotaDaCompra } from "@/domain/situacao-compra";
 import { useDadosComprar } from "@/hooks/use-dados-comprar";
-import { useSession } from "next-auth/react";
-import Link from "next/link";
-import { useParams } from "next/navigation";
+import { mensagemDeErro } from "@/local-db/erros";
 
 // Compra no mercado. A rota só resolve sessão e parâmetros;
 // o conteúdo vive em ConteudoComprar.
@@ -40,6 +47,11 @@ export default function PaginaComprar() {
 function ConteudoComprar({ usuarioId, compraId }: { usuarioId: string; compraId: string }) {
   const dados = useDadosComprar(usuarioId, compraId);
 
+  // Hooks de estado antes de qualquer return, para não quebrar a ordem.
+  const [confirmando, definirConfirmando] = useState(false);
+  const [finalizando, definirFinalizando] = useState(false);
+  const [aviso, definirAviso] = useState<Aviso | null>(null);
+
   if (dados.carregando) {
     return <Esqueleto variante="linha" quantidade={5} />;
   }
@@ -64,10 +76,35 @@ function ConteudoComprar({ usuarioId, compraId }: { usuarioId: string; compraId:
 
   const { compra } = dados;
 
-  // Compra que já saiu deste estado vai para a tela certa, em vez de abrir
-  // uma tela de mercado que não pode mais ser usada.
+  // Compra que já saiu deste estado vai para a tela certa. É também o que
+  // leva ao histórico logo após a finalização, quando a consulta reativa
+  // devolve a compra com situação "finalizada".
   if (compra.situacao !== "em_aberto") {
     return <Redirecionar destino={rotaDaCompra(compra.situacao, compra.id)} />;
+  }
+
+  const situacoes = dados.itensCompra.map((item) => ({
+    valorItem: item.valor_item ?? 0,
+    comprado: item.situacao === "comprado",
+  }));
+
+  const total = calcularTotalCompra(situacoes);
+  const podeFinalizar = podeFinalizarCompra(situacoes);
+
+  async function confirmarFinalizacao() {
+    definirFinalizando(true);
+    try {
+      await dados.finalizar({ compraId });
+      definirConfirmando(false);
+    } catch (causa) {
+      definirConfirmando(false);
+      definirAviso({
+        texto: mensagemDeErro(causa, "Não foi possível finalizar a compra."),
+        chave: Date.now(),
+      });
+    } finally {
+      definirFinalizando(false);
+    }
   }
 
   return (
@@ -87,11 +124,33 @@ function ConteudoComprar({ usuarioId, compraId }: { usuarioId: string; compraId:
         produtos={dados.produtos}
         acoes={dados.acoes}
       />
-      <Link href={`/compras/${compraId}/fechamento`} className="flex">
-        <Botao type="button" className="w-full">
-          Finalizar compra
-        </Botao>
-      </Link>
+
+      {!podeFinalizar && (
+        <p className="text-destructive text-sm">
+          Todos os itens precisam estar comprados para finalizar a compra.
+        </p>
+      )}
+
+      <Botao
+        type="button"
+        className="w-full"
+        disabled={!podeFinalizar}
+        onClick={() => definirConfirmando(true)}
+      >
+        Finalizar compra
+      </Botao>
+
+      <Dialogo
+        aberto={confirmando}
+        aoFechar={() => definirConfirmando(false)}
+        titulo="Finalizar compra"
+        descricao={`Finalizar a compra em ${formatarReais(total)}? Ela vai para o histórico e não poderá mais ser editada.`}
+        textoConfirmar="Finalizar"
+        aoConfirmar={confirmarFinalizacao}
+        carregando={finalizando}
+      />
+
+      <AvisoCentral mensagem={aviso} aoFechar={() => definirAviso(null)} />
     </div>
   );
 }
