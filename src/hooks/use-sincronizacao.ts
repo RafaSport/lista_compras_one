@@ -1,10 +1,14 @@
 "use client";
-/** Observa a fila local e envia ao servidor quando há pendência e conexão. */
+/** Observa a fila local, envia ao servidor e expõe as pendências para a tela. */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 
-import { contarPendentes } from "../domain/sincronizacao";
 import { abrirBanco } from "../local-db/abrir-banco";
+import {
+  listarPendencias,
+  reiniciarOperacoes,
+  type Pendencia,
+} from "../local-db/repositories/sincronizacao";
 import { sincronizarPendentes, type ResultadoSincronizacao } from "../local-db/sincronizar";
 import { uuidSchema } from "../schemas/comum";
 
@@ -16,11 +20,8 @@ export function useSincronizacao(usuarioId: string) {
   const [resultado, definirResultado] = useState<ResultadoSincronizacao | null>(null);
   const emAndamento = useRef(false);
 
-  const pendentes =
-    useLiveQuery(
-      async () => (banco ? contarPendentes(await banco.fila_sincronizacao.toArray()) : 0),
-      [banco],
-    ) ?? 0;
+  const pendencias: Pendencia[] =
+    useLiveQuery(async () => (banco ? listarPendencias(banco) : []), [banco]) ?? [];
 
   const sincronizar = useCallback(async () => {
     if (!banco || emAndamento.current) return;
@@ -30,24 +31,35 @@ export function useSincronizacao(usuarioId: string) {
     try {
       definirResultado(await sincronizarPendentes(banco));
     } catch {
-      // Leitura da fila pode falhar com o banco fechado. A próxima rodada tenta de novo.
+      // Banco fechado ou sem conexão: a próxima rodada tenta de novo.
     } finally {
       emAndamento.current = false;
       definirSincronizando(false);
     }
   }, [banco]);
 
-  // Dispara quando a fila ganha pendência: cobre a finalização da compra.
+  // Dispara quando a fila ganha pendência.
   useEffect(() => {
-    if (pendentes > 0 && navigator.onLine) void sincronizar();
-  }, [pendentes, sincronizar]);
+    if (pendencias.length > 0 && navigator.onLine) void sincronizar();
+  }, [pendencias.length, sincronizar]);
 
-  // Reconexão: tenta de novo mesmo com a contagem parada, quando o backoff já venceu.
+  // Reconexão: tenta de novo mesmo com a contagem parada.
   useEffect(() => {
     const aoVoltarOnline = () => void sincronizar();
     window.addEventListener("online", aoVoltarOnline);
     return () => window.removeEventListener("online", aoVoltarOnline);
   }, [sincronizar]);
 
-  return { pendentes, sincronizando, resultado, sincronizar };
+  /** Devolve as travadas para a fila e envia na sequência. */
+  const tentarNovamente = useCallback(async () => {
+    if (!banco) return;
+    const travadas = pendencias.filter((pendencia) => pendencia.travada);
+    await reiniciarOperacoes(
+      banco,
+      travadas.map((pendencia) => pendencia.compraId),
+    );
+    await sincronizar();
+  }, [banco, pendencias, sincronizar]);
+
+  return { pendencias, sincronizando, resultado, sincronizar, tentarNovamente };
 }

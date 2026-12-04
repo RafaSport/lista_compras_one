@@ -52,3 +52,11 @@ export function selecionarLote(
 export function contarPendentes(fila: OperacaoSincronizacao[]): number {
   return fila.filter((operacao) => operacao.estado === "pendente").length;
 }
+
+/** Operação que esgotou as tentativas: precisa de ação manual para voltar à fila. */
+export function estaTravada(
+  operacao: OperacaoSincronizacao,
+  maxTentativas: number = MAX_TENTATIVAS,
+): boolean {
+  return operacao.estado === "pendente" && operacao.tentativas >= maxTentativas;
+}

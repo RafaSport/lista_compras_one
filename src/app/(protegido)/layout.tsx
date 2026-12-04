@@ -20,7 +20,7 @@ async function ConteudoProtegido({ children }: { children: ReactNode }) {
       {/* Marcador local: libera o app sem internet */}
       <GuardaSessao />
       {/* Pendências de envio ao servidor */}
-      <IndicadorSincronizacao />
+      <IndicadorSincronizacao usuarioId={sessao.user.id ?? ""} />
       {/* Cabeçalho já traz a própria linha divisória abaixo dele */}
       <Cabecalho />
 

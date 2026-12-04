@@ -1,4 +1,5 @@
 /** Prepara o envio de uma compra finalizada e registra o resultado da sincronização. */
+import { estaTravada } from "@/domain/sincronizacao";
 import type { EnvioCompraEntrada } from "../../schemas/sincronizacao";
 import type {
   Compra,
@@ -180,4 +181,69 @@ function paraProdutoEnviado(produto: Produto) {
     criadoEm: produto.criado_em,
     atualizadoEm: produto.atualizado_em,
   };
+}
+
+/** Item da fila já com os dados que a tela precisa mostrar. */
+export type Pendencia = {
+  compraId: string;
+  supermercado: string;
+  valorTotal: number | null;
+  itens: number;
+  tentativas: number;
+  erro: string | null;
+  travada: boolean;
+  criadaEm: string;
+};
+
+/** Lista o que ainda não subiu, da mais antiga para a mais nova. */
+export async function listarPendencias(banco: BancoLocal): Promise<Pendencia[]> {
+  const fila = await banco.fila_sincronizacao.where("estado").equals("pendente").toArray();
+  const pendencias: Pendencia[] = [];
+
+  for (const operacao of fila) {
+    const compra = await banco.compras.get(operacao.compra_id);
+    if (!compra) continue;
+
+    const supermercado = await banco.supermercados.get(compra.supermercado_id);
+    const itens = await banco.itens_compra.where("compra_id").equals(compra.id).count();
+
+    pendencias.push({
+      compraId: compra.id,
+      supermercado: supermercado?.nome ?? "Mercado removido",
+      valorTotal: compra.valor_total,
+      itens,
+      tentativas: operacao.tentativas,
+      erro: operacao.ultimo_erro,
+      travada: estaTravada(operacao),
+      criadaEm: operacao.criada_em,
+    });
+  }
+
+  return pendencias.sort((a, b) => a.criadaEm.localeCompare(b.criadaEm));
+}
+
+/**
+ * Zera as tentativas para a operação voltar a ser enviada.
+ * Sem isso, quem chega ao limite fica na fila para sempre.
+ */
+export async function reiniciarOperacoes(
+  banco: BancoLocal,
+  compraIds: string[],
+): Promise<void> {
+  const agora = new Date().toISOString();
+
+  for (const compraId of compraIds) {
+    const operacao = await banco.fila_sincronizacao
+      .where("compra_id")
+      .equals(compraId)
+      .first();
+    if (!operacao) continue;
+
+    await banco.fila_sincronizacao.put({
+      ...operacao,
+      tentativas: 0,
+      ultimo_erro: null,
+      ...atualizarControleSincronizacao(operacao, agora),
+    });
+  }
 }
