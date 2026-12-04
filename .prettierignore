@@ -11,3 +11,5 @@ yarn.lock
 prisma/migrations
 .agents
 .codex/skills/*/references
+public/sw*
+docs/checklist.md

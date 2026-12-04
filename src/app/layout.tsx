@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import { SessionProvider } from "next-auth/react";
+import { SerwistProvider } from "@serwist/next/react";
 import { Rodape } from "@/components/navegacao/rodape";
 import "./globals.css";
 
@@ -24,13 +25,17 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="pt-BR" className="h-full overflow-hidden">
       <body className={`${inter.className} h-full overflow-hidden`}>
-        <SessionProvider>
-          <div className="flex h-full flex-col overflow-hidden">
-            {/* Área de conteúdo. min-h-0 permite que o filho encolha e não estoure. */}
-            <div className="min-h-0 flex-1 overflow-hidden">{children}</div>
-            <Rodape />
-          </div>
-        </SessionProvider>
+        {/* Registra o service worker. Desligado em dev para não servir
+            bundle antigo do cache enquanto o código muda. */}
+        <SerwistProvider swUrl="/sw.js" disable={process.env.NODE_ENV === "development"}>
+          <SessionProvider>
+            <div className="flex h-full flex-col overflow-hidden">
+              {/* Área de conteúdo. min-h-0 permite que o filho encolha e não estoure. */}
+              <div className="min-h-0 flex-1 overflow-hidden">{children}</div>
+              <Rodape />
+            </div>
+          </SessionProvider>
+        </SerwistProvider>
       </body>
     </html>
   );
