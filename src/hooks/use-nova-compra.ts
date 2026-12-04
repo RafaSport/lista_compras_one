@@ -151,7 +151,7 @@ export function useNovaCompra(usuarioId: string) {
 
     definirCriando(true);
     try {
-      const compra = await compras.criar({ supermercadoId: mercadoId, tipoListaId });
+      await compras.criar({ supermercadoId: mercadoId, tipoListaId });
       // A compra nasce em montagem: segue direto para a montagem dos itens.
       router.replace("/compras");
     } catch (causa) {
