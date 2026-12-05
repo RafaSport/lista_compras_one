@@ -1,0 +1,1 @@
+ALTER TABLE "tipos_lista" ADD COLUMN IF NOT EXISTS "cor" TEXT NOT NULL DEFAULT 'verde';
