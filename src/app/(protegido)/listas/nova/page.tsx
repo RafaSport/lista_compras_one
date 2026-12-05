@@ -1,17 +1,17 @@
 "use client";
 
-import { useState } from "react";
-import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
-import { useSession } from "next-auth/react";
-import { useTiposLista } from "@/hooks/use-tipos-lista";
-import { useEscritaTiposLista } from "@/hooks/use-escrita-tipos-lista";
-import { Formulario } from "@/components/forms/formulario";
 import { Campo } from "@/components/forms/campo";
-import { SeletorCor } from "@/components/ui/seletor-cor";
+import { Formulario } from "@/components/forms/formulario";
 import { Botao } from "@/components/ui/botao";
+import { SeletorCor } from "@/components/ui/seletor-cor";
+import { useEscritaTiposLista } from "@/hooks/use-escrita-tipos-lista";
+import { useTiposLista } from "@/hooks/use-tipos-lista";
 import { tipoListaSchema } from "@/schemas/cadastros";
 import type { CorLista, TipoLista } from "@/types/banco-local";
+import { useSession } from "next-auth/react";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useState } from "react";
 
 // Tela de criação e edição de lista.
 // Com ?id=<listaId> na URL, o formulário entra em modo de edição.
@@ -94,20 +94,26 @@ function FormularioLista({ usuarioId, lista }: Props) {
       definirErro(validacao.error.issues[0]?.message ?? "Dados inválidos.");
       return;
     }
-
     definirSalvando(true);
     definirErro(null);
-
     try {
       if (lista) {
         await atualizar({ id: lista.id, dados: validacao.data });
       } else {
         await criar(validacao.data);
       }
+      // Limpa só no cadastro novo: se a navegação atrasar, a tela não volta
+      // preenchida com a lista anterior. Na edição, preserva o que foi digitado.
+      if (!lista) {
+        definirNome("");
+        definirCor(null);
+      }
       // replace evita deixar o formulário no histórico.
       router.replace("/listas");
     } catch (causa) {
       definirErro(causa instanceof Error ? causa.message : "Não foi possível salvar a lista.");
+    } finally {
+      // Sempre libera o botão, mesmo quando a navegação não conclui.
       definirSalvando(false);
     }
   }

@@ -154,7 +154,6 @@ export function useFormularioItem(dados: DadosFormularioItem) {
   /** Grava o item já confirmado pelo usuário. */
   async function salvar() {
     definirSalvando(true);
-
     try {
       const entrada: DadosItemLista = {
         tipoListaId,
@@ -163,28 +162,28 @@ export function useFormularioItem(dados: DadosFormularioItem) {
         unidadePadrao: valores.unidade,
         observacao: valores.observacao.trim() || undefined,
       };
-
       if (itemAtual) {
         await dados.atualizarItem({ id: itemAtual.id, dados: entrada });
       } else {
         await dados.criarItem(entrada);
       }
-
       definirConfirmando(false);
-      // replace: o formulário não fica no histórico.
+      // Limpa antes de navegar: se a transição for abortada por um re-render
+      // da consulta reativa, o formulário não reabre com o item anterior.
+      if (!itemAtual) definirValores(VALORES_VAZIOS);
       router.replace(`/listas/${tipoListaId}`);
     } catch (causa) {
       definirConfirmando(false);
-      definirSalvando(false);
-
       // Duas abas podem gravar ao mesmo tempo: o item entrou entre a checagem e a escrita.
       if (ehDuplicidade(causa)) {
         mostrarAviso(`${valores.descricao.trim()} já está nesta lista.`);
         if (!editando) definirValores(VALORES_VAZIOS);
         return;
       }
-
       mostrarAviso(mensagemDeErro(causa, "Não foi possível salvar o item."));
+    } finally {
+      // Sempre libera o botão, mesmo quando a navegação não conclui.
+      definirSalvando(false);
     }
   }
 
