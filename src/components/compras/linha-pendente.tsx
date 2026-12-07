@@ -83,10 +83,10 @@ export function LinhaPendente({
 
         <Botao
           type="button"
-          variante="perigo"
+          variante="fantasma"
           onClick={aoExcluir}
           aria-label={`Excluir ${linha.nome} da compra`}
-          className="size-11 shrink-0 px-0"
+          className="text-destructive hover:bg-destructive/10 h-11 w-11 shrink-0 px-0"
         >
           <svg
             width="20"
