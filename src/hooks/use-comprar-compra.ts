@@ -34,6 +34,10 @@ export function useComprarCompra({ acoes, produtos }: Props) {
   // Item aguardando confirmação para voltar a pendente.
   const [desfazendo, definirDesfazendo] = useState<ItemCompra | null>(null);
 
+  // Item pendente aguardando confirmação de exclusão.
+  const [excluindo, definirExcluindo] = useState<ItemCompra | null>(null);
+  const [salvandoExclusao, definirSalvandoExclusao] = useState(false);
+
   function avisar(texto: string) {
     definirAviso({ texto, chave: Date.now() });
   }
@@ -168,6 +172,30 @@ export function useComprarCompra({ acoes, produtos }: Props) {
     }
   }
 
+  function pedirExcluir(item: ItemCompra) {
+    definirExcluindo(item);
+  }
+
+  function cancelarExcluir() {
+    if (salvandoExclusao) return;
+    definirExcluindo(null);
+  }
+
+  async function confirmarExcluir() {
+    if (!excluindo) return;
+    const item = excluindo;
+    definirSalvandoExclusao(true);
+    try {
+      await acoes.excluir({ itemId: item.id });
+      limparValor(item.id);
+      definirExcluindo(null);
+    } catch (causa) {
+      avisar(mensagemDeErro(causa, "Não foi possível excluir o item."));
+    } finally {
+      definirSalvandoExclusao(false);
+    }
+  }
+
   return {
     valorDoItem,
     alterarValor,
@@ -192,6 +220,11 @@ export function useComprarCompra({ acoes, produtos }: Props) {
     confirmarDesfazer,
     cancelarDesfazer,
     aviso,
+    pedirExcluir,
+    excluindo,
+    salvandoExclusao,
+    confirmarExcluir,
+    cancelarExcluir,
     fecharAviso: () => definirAviso(null),
   };
 }

@@ -120,7 +120,9 @@ function ConteudoComprar({ usuarioId, compraId }: { usuarioId: string; compraId:
 
       <ItensDaCompra
         usuarioId={usuarioId}
+        compraId={compraId}
         itensCompra={dados.itensCompra}
+        itensLista={dados.itensLista}
         produtos={dados.produtos}
         acoes={dados.acoes}
       />

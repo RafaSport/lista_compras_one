@@ -102,14 +102,16 @@ function FormularioLista({ usuarioId, lista }: Props) {
       } else {
         await criar(validacao.data);
       }
-      // Limpa só no cadastro novo: se a navegação atrasar, a tela não volta
-      // preenchida com a lista anterior. Na edição, preserva o que foi digitado.
       if (!lista) {
         definirNome("");
         definirCor(null);
       }
-      // replace evita deixar o formulário no histórico.
-      router.replace("/listas");
+      // Mesma razão do formulário de item: recuar desfaz o push do link.
+      if (window.history.length > 1) {
+        router.back();
+      } else {
+        router.replace("/listas");
+      }
     } catch (causa) {
       definirErro(causa instanceof Error ? causa.message : "Não foi possível salvar a lista.");
     } finally {

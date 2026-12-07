@@ -171,7 +171,15 @@ export function useFormularioItem(dados: DadosFormularioItem) {
       // Limpa antes de navegar: se a transição for abortada por um re-render
       // da consulta reativa, o formulário não reabre com o item anterior.
       if (!itemAtual) definirValores(VALORES_VAZIOS);
-      router.replace(`/listas/${tipoListaId}`);
+      // Recuar remove a entrada empilhada pelo link "+ Novo". Trocar por replace
+      // deixava uma cópia da lista no histórico a cada item salvo, e o voltar
+      // passava a exigir N+1 toques.
+      if (window.history.length > 1) {
+        router.back();
+      } else {
+        // URL aberta direto no formulário: não há entrada anterior no app.
+        router.replace(`/listas/${tipoListaId}`);
+      }
     } catch (causa) {
       definirConfirmando(false);
       // Duas abas podem gravar ao mesmo tempo: o item entrou entre a checagem e a escrita.

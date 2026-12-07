@@ -5,11 +5,10 @@ import type { ReactNode } from "react";
 export default function LayoutPublico({ children }: { children: ReactNode }) {
   return (
     <div className="bg-background flex h-full flex-col overflow-hidden px-4">
-      {/* Conteúdo no topo, não centralizado: com justify-center o topo fica
-          inacessível quando o conteúdo passa da altura disponível.
-          O overflow-y-auto é rede de segurança — se tudo couber, não aparece barra. */}
-      <div className="mx-auto min-h-0 w-full max-w-sm flex-1 overflow-y-auto overscroll-contain">
-        {children}
+      {/* O my-auto centraliza o bloco quando há espaço sobrando e vira zero
+          quando o conteúdo passa da tela, então o topo continua acessível. */}
+      <div className="mx-auto flex min-h-0 w-full max-w-sm flex-1 flex-col overflow-y-auto overscroll-contain">
+        <div className="my-auto flex w-full flex-col">{children}</div>
       </div>
     </div>
   );

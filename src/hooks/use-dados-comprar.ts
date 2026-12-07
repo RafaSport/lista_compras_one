@@ -9,6 +9,7 @@ import type {
   IdentificadorItemCompra,
   ItemCompra,
   ItemLista,
+  NovoItemCompra,
   Produto,
 } from "../types/banco-local";
 import { useCompras } from "./use-compras";
@@ -24,6 +25,7 @@ export type AcoesItemCompra = {
   atualizar: (entrada: Atualizacao<DadosItemCompra>) => Promise<unknown>;
   desfazer: (entrada: IdentificadorItemCompra) => Promise<unknown>;
   excluir: (entrada: IdentificadorItemCompra) => Promise<unknown>;
+  adicionar: (entrada: NovoItemCompra) => Promise<unknown>;
 };
 
 export type DadosComprar = {
@@ -81,6 +83,7 @@ export function useDadosComprar(usuarioId: string, compraId: string): DadosCompr
       atualizar: itensCompra.atualizar,
       desfazer: itensCompra.desfazer,
       excluir: itensCompra.excluir,
+      adicionar: itensCompra.adicionar,
     },
   };
 }
