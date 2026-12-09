@@ -7,6 +7,8 @@ import type { CorLista } from "@/types/banco-local";
 type Props = {
   valor: CorLista | null;
   aoMudar: (cor: CorLista) => void;
+  /** Rótulo do grupo. Padrão: "Cor da Lista". */
+  rotulo?: string;
   erro?: string;
 };
 
@@ -31,14 +33,12 @@ const rotulos: Record<CorLista, string> = {
   rosa: "Rosa",
 };
 
-// Seletor de cor em grade fixa de 4 colunas.
 // Sete cores ocupam duas linhas, sem gerar rolagem em telas pequenas.
-export function SeletorCor({ valor, aoMudar, erro }: Props) {
+export function SeletorCor({ valor, aoMudar, rotulo = "Cor da Lista", erro }: Props) {
   return (
     <fieldset className="flex flex-col gap-2">
-      <legend className="text-foreground pb-2 text-sm font-medium">Cor da Lista</legend>
-
-      <div role="radiogroup" aria-label="Cor da lista" className="grid grid-cols-7 gap-x-2 gap-y-2">
+      <legend className="text-foreground pb-2 text-sm font-medium">{rotulo}</legend>
+      <div role="radiogroup" aria-label={rotulo} className="grid grid-cols-7 gap-x-2 gap-y-2">
         {coresLista.map((cor) => {
           const selecionada = valor === cor;
 
