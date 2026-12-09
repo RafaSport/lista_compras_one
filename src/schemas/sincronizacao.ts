@@ -10,8 +10,8 @@ import { tipoMedidaSchema, unidadeBaseSchema, unidadeSchema } from "./unidade";
 export const supermercadoSincronizadoSchema = z.object({
   id: uuidSchema,
   nome: z.string().trim().min(1).max(60),
-  // Opcional de propósito: payload de servidor antigo não traz a cor. O download
-  // usa `recebido.cor ?? local?.cor`, então a cor local sobrevive em vez de sumir.
+  // Opcional de propósito: payload de servidor antigo não traz a cor, e o
+  // download usa `recebido.cor ?? local?.cor` para preservar a cor local.
   cor: corListaSchema.optional(),
   ativo: z.boolean(),
   criadoEm: z.string().datetime(),
@@ -21,7 +21,7 @@ export const supermercadoSincronizadoSchema = z.object({
 export const tipoListaSincronizadoSchema = z.object({
   id: uuidSchema,
   nome: z.string().trim().min(1).max(60),
-  // Mesmo caso do supermercado — fecha a perda de cor nas listas que já existia.
+  // Mesmo caso do supermercado — fecha a perda de cor nas listas.
   cor: corListaSchema.optional(),
   ativo: z.boolean(),
   criadoEm: z.string().datetime(),
