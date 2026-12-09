@@ -1,9 +1,9 @@
 import "server-only";
 
-import { Prisma } from "@prisma/client";
 import { envioCompraSchema, type EnvioCompraEntrada } from "@/schemas/sincronizacao";
 import { prisma } from "@/server/prisma";
 import { usuarioAtual } from "@/server/sessao";
+import { Prisma } from "@prisma/client";
 
 class ErroRegistroDeOutroUsuario extends Error {}
 
@@ -191,12 +191,14 @@ export async function POST(requisicao: Request): Promise<Response> {
               id: supermercado.id,
               usuarioId,
               nome: supermercado.nome,
+              cor: supermercado.cor,
               ativo: supermercado.ativo,
               criadoEm: new Date(supermercado.criadoEm),
               atualizadoEm: new Date(supermercado.atualizadoEm),
             },
             update: {
               nome: supermercado.nome,
+              cor: supermercado.cor,
               ativo: supermercado.ativo,
               atualizadoEm: new Date(supermercado.atualizadoEm),
             },
@@ -210,6 +212,7 @@ export async function POST(requisicao: Request): Promise<Response> {
               id: tipoLista.id,
               usuarioId,
               nome: tipoLista.nome,
+              cor: tipoLista.cor,
               ativo: tipoLista.ativo,
               criadoEm: new Date(tipoLista.criadoEm),
               atualizadoEm: new Date(tipoLista.atualizadoEm),

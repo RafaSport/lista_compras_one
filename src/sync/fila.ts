@@ -1,13 +1,13 @@
 /** Envia compras finalizadas pela fila local de sincronização. */
-import { envioCompraSchema, type EnvioCompraEntrada } from "../schemas/sincronizacao";
+import { atualizarControleSincronizacao, novoControleSincronizacao } from "../local-db/controle";
 import type { BancoLocal } from "../local-db/esquema";
+import { envioCompraSchema, type EnvioCompraEntrada } from "../schemas/sincronizacao";
 import type {
   Compra,
   IdentificadorCompra,
   OperacaoSincronizacao,
   ResultadoFila,
 } from "../types/banco-local";
-import { atualizarControleSincronizacao, novoControleSincronizacao } from "../local-db/controle";
 
 export type EnviadorCompra = (payload: EnvioCompraEntrada) => Promise<void>;
 
@@ -93,6 +93,7 @@ export async function montarPayloadCompra(
       {
         id: supermercado.id,
         nome: supermercado.nome,
+        cor: supermercado.cor,
         ativo: supermercado.ativo,
         criadoEm: supermercado.criado_em,
         atualizadoEm: supermercado.atualizado_em,
@@ -102,6 +103,7 @@ export async function montarPayloadCompra(
       {
         id: tipoLista.id,
         nome: tipoLista.nome,
+        cor: tipoLista.cor,
         ativo: tipoLista.ativo,
         criadoEm: tipoLista.criado_em,
         atualizadoEm: tipoLista.atualizado_em,
