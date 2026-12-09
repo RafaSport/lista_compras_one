@@ -1,6 +1,8 @@
 "use client";
 
 import { cn } from "@/app/lib/utilitarios";
+import { Botao } from "@/components/ui/botao";
+import { IconeSetaVoltar } from "@/components/ui/icone-seta-voltar";
 import { useVoltar } from "@/hooks/use-voltar";
 
 type Props = {
@@ -16,29 +18,14 @@ export function BotaoVoltar({ destino, rotulo = "Voltar", className }: Props) {
   const voltar = useVoltar(destino);
 
   return (
-    <button
+    <Botao
       type="button"
+      variante="fantasma"
       onClick={voltar}
       aria-label={rotulo}
-      className={cn(
-        "text-muted-foreground hover:text-foreground hover:bg-accent flex size-11 shrink-0 items-center justify-center rounded-lg transition-colors",
-        className,
-      )}
+      className={cn("text-muted-foreground hover:text-foreground size-11 shrink-0 p-0", className)}
     >
-      <svg
-        width="20"
-        height="20"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden="true"
-      >
-        <path d="M19 12H5" />
-        <path d="m12 19-7-7 7-7" />
-      </svg>
-    </button>
+      <IconeSetaVoltar />
+    </Botao>
   );
 }

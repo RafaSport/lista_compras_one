@@ -6,6 +6,7 @@ import { Cartao } from "@/components/ui/cartao";
 import { Etiqueta, EtiquetaAcao } from "@/components/ui/etiqueta";
 import { rotuloPacote, rotuloQuantidade, type LinhaItemCompra } from "@/domain/comprar-compra";
 import { digitosParaCampo } from "@/domain/valor-monetario";
+import { IconeLixeira } from "../ui/icone-lixeira";
 
 type Props = {
   linha: LinhaItemCompra;
@@ -86,25 +87,9 @@ export function LinhaPendente({
           variante="fantasma"
           onClick={aoExcluir}
           aria-label={`Excluir ${linha.nome} da compra`}
-          className="text-destructive hover:bg-destructive/10 h-11 w-11 shrink-0 px-0"
+          className="text-muted-foreground hover:text-destructive size-11 shrink-0 p-0"
         >
-          <svg
-            width="20"
-            height="20"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M3 6h18" />
-            <path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2" />
-            <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
-            <path d="M10 11v6" />
-            <path d="M14 11v6" />
-          </svg>
+          <IconeLixeira />
         </Botao>
       </div>
     </Cartao>
