@@ -35,6 +35,7 @@ export async function GET(): Promise<Response> {
       supermercados: supermercados.map((supermercado) => ({
         id: supermercado.id,
         nome: supermercado.nome,
+        cor: supermercado.cor,
         ativo: supermercado.ativo,
         criadoEm: supermercado.criadoEm.toISOString(),
         atualizadoEm: supermercado.atualizadoEm.toISOString(),
@@ -42,6 +43,7 @@ export async function GET(): Promise<Response> {
       tiposLista: tiposLista.map((tipoLista) => ({
         id: tipoLista.id,
         nome: tipoLista.nome,
+        cor: tipoLista.cor,
         ativo: tipoLista.ativo,
         criadoEm: tipoLista.criadoEm.toISOString(),
         atualizadoEm: tipoLista.atualizadoEm.toISOString(),
