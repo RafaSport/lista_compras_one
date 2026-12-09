@@ -14,6 +14,7 @@ import { agruparPorTipoLista } from "@/domain/historico-por-mercado";
 import { useCompras } from "@/hooks/use-compras";
 import { useSupermercados } from "@/hooks/use-supermercados";
 import { useTiposLista } from "@/hooks/use-tipos-lista";
+import { CabecalhoTela } from "@/components/ui/cabecalho-tela";
 
 export default function PaginaMercadoHistorico() {
   const { data: sessao, status } = useSession();
@@ -68,18 +69,14 @@ function ConteudoMercado({ usuarioId, mercadoId }: { usuarioId: string; mercadoI
     );
   }
 
-  return (
+    return (
     <div className="flex flex-col gap-4">
-      <BotaoVoltar destino="/historico" rotulo="Voltar para o Histórico" />
-
-      <div className="flex flex-col gap-1">
-        <h1 className="text-foreground text-lg font-semibold">
-          {mercado?.nome ?? "Supermercado removido"}
-        </h1>
-        <p className="text-muted-foreground text-sm">
-          {quantidade} {quantidade === 1 ? "compra" : "compras"} · {formatarReais(totalDoMercado)}
-        </p>
-      </div>
+      <CabecalhoTela
+        destino="/historico"
+        rotuloVoltar="Voltar para o Histórico"
+        titulo={mercado?.nome ?? "Supermercado removido"}
+        subtitulo={`${quantidade} ${quantidade === 1 ? "compra" : "compras"} · ${formatarReais(totalDoMercado)}`}
+      />
 
       {grupos.map((grupo) => (
         <div key={grupo.tipoListaId} className="flex flex-col gap-2">

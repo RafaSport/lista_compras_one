@@ -23,6 +23,7 @@ export async function criarSupermercado(
   const supermercado: Supermercado = {
     id: crypto.randomUUID(),
     nome: dados.nome,
+    cor: dados.cor,
     ativo: true,
     criado_em: agora,
     ...novoControleSincronizacao(agora),
@@ -48,6 +49,7 @@ export async function atualizarSupermercado(
   const atualizado: Supermercado = {
     ...atual,
     nome: dados.nome,
+    cor: dados.cor,
     ...atualizarControleSincronizacao(atual, new Date().toISOString()),
   };
   await banco.supermercados.put(atualizado);

@@ -17,6 +17,8 @@ export interface IdentificadorItemCompra {
 
 export interface DadosSupermercado {
   nome: string;
+  /** Nome da cor escolhida. Assume "verde" quando omitida. */
+  cor?: CorLista;
 }
 
 export interface DadosTipoLista {
@@ -139,6 +141,8 @@ export interface CadastroLocal extends ControleSincronizacao {
 
 export interface Supermercado extends CadastroLocal {
   nome: string;
+  /** Nome da cor escolhida. Registros antigos podem não ter o campo. */
+  cor?: CorLista;
 }
 
 export interface Produto extends CadastroLocal {

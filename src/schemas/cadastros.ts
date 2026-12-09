@@ -26,7 +26,12 @@ export const tipoListaSchema = z.object({
 });
 
 export const supermercadoSchema = z.object({
-  nome: z.string().trim().min(2, "Informe o nome.").max(60, "Nome muito longo."),
+  nome: z
+    .string()
+    .trim()
+    .min(1, "Informe o nome do mercado.")
+    .max(40, "Use no máximo 40 caracteres."),
+  cor: corListaSchema.default("verde"),
 });
 
 export const produtoSchema = z.object({
