@@ -107,6 +107,8 @@ export interface ComparacaoDePrecoProduto {
 export interface SupermercadoRecebido {
   id: string;
   nome: string;
+  /** Ausente em payloads antigos; o download preserva a cor local nesse caso. */
+  cor?: CorLista;
   ativo: boolean;
   criadoEm: string;
   atualizadoEm: string;

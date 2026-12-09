@@ -62,6 +62,7 @@ export async function baixarDoServidor(banco: BancoLocal): Promise<ResultadoDown
         await banco.supermercados.put({
           id: recebido.id,
           nome: recebido.nome,
+          cor: recebido.cor ?? local?.cor,
           ativo: recebido.ativo,
           criado_em: recebido.criadoEm,
           ...controle(local, recebido.atualizadoEm),
@@ -76,6 +77,7 @@ export async function baixarDoServidor(banco: BancoLocal): Promise<ResultadoDown
         await banco.tipos_lista.put({
           id: recebido.id,
           nome: recebido.nome,
+          cor: recebido.cor ?? local?.cor,
           ativo: recebido.ativo,
           criado_em: recebido.criadoEm,
           ...controle(local, recebido.atualizadoEm),
