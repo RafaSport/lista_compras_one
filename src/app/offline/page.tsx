@@ -10,8 +10,8 @@ export default function PaginaOffline() {
 
       <div className="px-4 py-6">
         <p className="text-sm">
-          O app continua funcionando com o que já está no aparelho. Volte quando a conexão
-          retornar para enviar as compras pendentes.
+          O app continua funcionando com o que já está no aparelho. Volte quando a conexão retornar
+          para enviar as compras pendentes.
         </p>
       </div>
     </div>

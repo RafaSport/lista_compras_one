@@ -69,7 +69,7 @@ function ConteudoMercado({ usuarioId, mercadoId }: { usuarioId: string; mercadoI
     );
   }
 
-    return (
+  return (
     <div className="flex flex-col gap-4">
       <CabecalhoTela
         destino="/historico"
