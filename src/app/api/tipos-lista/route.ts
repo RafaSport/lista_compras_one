@@ -1,10 +1,10 @@
 import "server-only";
 
-import { Prisma } from "@prisma/client";
 import { tipoListaSchema } from "@/schemas/cadastros";
 import { uuidSchema } from "@/schemas/comum";
 import { prisma } from "@/server/prisma";
 import { usuarioAtual } from "@/server/sessao";
+import { Prisma } from "@prisma/client";
 
 function extrairId(corpo: unknown): string | null {
   if (typeof corpo !== "object" || corpo === null || Array.isArray(corpo)) return null;
@@ -73,7 +73,7 @@ export async function POST(requisicao: Request): Promise<Response> {
 
   try {
     const tipoLista = await prisma.tipoLista.create({
-      data: { id, usuarioId, nome: dados.data.nome },
+      data: { id, usuarioId, nome: dados.data.nome, cor: dados.data.cor },
       select: { id: true },
     });
     return Response.json(tipoLista, { status: 201 });

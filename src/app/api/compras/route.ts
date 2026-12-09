@@ -219,6 +219,7 @@ export async function POST(requisicao: Request): Promise<Response> {
             },
             update: {
               nome: tipoLista.nome,
+              cor: tipoLista.cor,
               ativo: tipoLista.ativo,
               atualizadoEm: new Date(tipoLista.atualizadoEm),
             },
