@@ -1,16 +1,10 @@
 import "server-only";
 
-import { Prisma } from "@prisma/client";
 import { produtoSchema } from "@/schemas/cadastros";
-import { uuidSchema } from "@/schemas/comum";
 import { prisma } from "@/server/prisma";
 import { usuarioAtual } from "@/server/sessao";
-
-function extrairId(corpo: unknown): string | null {
-  if (typeof corpo !== "object" || corpo === null || Array.isArray(corpo)) return null;
-  const resultado = uuidSchema.safeParse((corpo as { id?: unknown }).id);
-  return resultado.success ? resultado.data : null;
-}
+import { extrairId } from "@/server/validacao";
+import { Prisma } from "@prisma/client";
 
 export async function GET(): Promise<Response> {
   try {

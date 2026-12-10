@@ -2,6 +2,7 @@
 
 import { cn } from "@/app/lib/utilitarios";
 import { AvatarLetra } from "@/components/ui/avatar-letra";
+import { compararTexto } from "@/domain/ordenacao";
 import type { Supermercado } from "@/types/banco-local";
 
 type Props = {
@@ -10,13 +11,10 @@ type Props = {
   aoSelecionar: (id: string) => void;
 };
 
-// Comparador alfabético em pt-BR: ignora acentos e maiúsculas.
-const colador = new Intl.Collator("pt-BR", { sensitivity: "base", numeric: true });
-
 // Lista de mercados com um rádio por linha, em ordem alfabética.
 // Rádio nativo de propósito: teclado e leitor de tela já funcionam sem código extra.
 export function SelecaoMercado({ mercados, mercadoId, aoSelecionar }: Props) {
-  const ordenados = [...mercados].sort((a, b) => colador.compare(a.nome, b.nome));
+  const ordenados = [...mercados].sort((a, b) => compararTexto(a.nome, b.nome));
 
   return (
     <fieldset className="flex flex-col gap-2">

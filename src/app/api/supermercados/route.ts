@@ -1,16 +1,10 @@
 import "server-only";
 
 import { supermercadoSchema } from "@/schemas/cadastros";
-import { uuidSchema } from "@/schemas/comum";
 import { prisma } from "@/server/prisma";
 import { usuarioAtual } from "@/server/sessao";
+import { extrairId } from "@/server/validacao";
 import { Prisma } from "@prisma/client";
-
-function extrairId(corpo: unknown): string | null {
-  if (typeof corpo !== "object" || corpo === null || Array.isArray(corpo)) return null;
-  const resultado = uuidSchema.safeParse((corpo as { id?: unknown }).id);
-  return resultado.success ? resultado.data : null;
-}
 
 export async function GET(): Promise<Response> {
   try {
@@ -27,6 +21,7 @@ export async function GET(): Promise<Response> {
         id: true,
         usuarioId: true,
         nome: true,
+        cor: true,
         ativo: true,
         criadoEm: true,
         atualizadoEm: true,
@@ -38,6 +33,7 @@ export async function GET(): Promise<Response> {
         id: supermercado.id,
         usuario_id: supermercado.usuarioId,
         nome: supermercado.nome,
+        cor: supermercado.cor,
         ativo: supermercado.ativo,
         criado_em: supermercado.criadoEm,
         atualizado_em: supermercado.atualizadoEm,

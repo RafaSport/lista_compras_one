@@ -1,16 +1,10 @@
 import "server-only";
 
 import { tipoListaSchema } from "@/schemas/cadastros";
-import { uuidSchema } from "@/schemas/comum";
 import { prisma } from "@/server/prisma";
 import { usuarioAtual } from "@/server/sessao";
+import { extrairId } from "@/server/validacao";
 import { Prisma } from "@prisma/client";
-
-function extrairId(corpo: unknown): string | null {
-  if (typeof corpo !== "object" || corpo === null || Array.isArray(corpo)) return null;
-  const resultado = uuidSchema.safeParse((corpo as { id?: unknown }).id);
-  return resultado.success ? resultado.data : null;
-}
 
 export async function GET(): Promise<Response> {
   try {
@@ -27,6 +21,7 @@ export async function GET(): Promise<Response> {
         id: true,
         usuarioId: true,
         nome: true,
+        cor: true,
         ativo: true,
         criadoEm: true,
         atualizadoEm: true,
@@ -38,6 +33,7 @@ export async function GET(): Promise<Response> {
         id: tipoLista.id,
         usuario_id: tipoLista.usuarioId,
         nome: tipoLista.nome,
+        cor: tipoLista.cor,
         ativo: tipoLista.ativo,
         criado_em: tipoLista.criadoEm,
         atualizado_em: tipoLista.atualizadoEm,
