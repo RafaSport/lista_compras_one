@@ -1,60 +1,12 @@
 import "server-only";
 
-import { envioCompraSchema, type EnvioCompraEntrada } from "@/schemas/sincronizacao";
+import { validarIntegridadeDoEnvio } from "@/domain/envio-compra";
+import { envioCompraSchema } from "@/schemas/sincronizacao";
 import { prisma } from "@/server/prisma";
 import { usuarioAtual } from "@/server/sessao";
 import { Prisma } from "@prisma/client";
 
 class ErroRegistroDeOutroUsuario extends Error {}
-
-function validarIntegridadeDoEnvio(envio: EnvioCompraEntrada): string | null {
-  const { compra, itens } = envio;
-
-  if (compra.situacao !== "finalizada") {
-    return "Somente compras finalizadas podem ser sincronizadas.";
-  }
-
-  if (compra.valorTotal === null || compra.finalizadaEm === null) {
-    return "A compra finalizada precisa ter total e data de finalização.";
-  }
-
-  if (itens.some((item) => item.situacao !== "comprado")) {
-    return "Todos os itens da compra precisam estar comprados.";
-  }
-
-  if (
-    itens.some(
-      (item) =>
-        item.valorUnitario === null ||
-        item.valorUnitario <= 0 ||
-        item.valorItem === null ||
-        item.unidadeBase === null ||
-        item.precoUnidadeBase === null ||
-        item.compradoEm === null,
-    )
-  ) {
-    return "Cada item comprado precisa ter seus valores e data de compra.";
-  }
-
-  if (!envio.supermercados.some(({ id }) => id === compra.supermercadoId)) {
-    return "O supermercado da compra não foi enviado.";
-  }
-
-  if (!envio.tiposLista.some(({ id }) => id === compra.tipoListaId)) {
-    return "O tipo de lista da compra não foi enviado.";
-  }
-
-  const idsProdutos = new Set(envio.produtos.map(({ id }) => id));
-  if (itens.some(({ produtoId }) => !idsProdutos.has(produtoId))) {
-    return "Um ou mais produtos dos itens não foram enviados.";
-  }
-
-  if (new Set(itens.map(({ produtoId }) => produtoId)).size !== itens.length) {
-    return "Um produto não pode aparecer mais de uma vez na compra.";
-  }
-
-  return null;
-}
 
 function converterData(data: string | null): Date | null {
   return data === null ? null : new Date(data);

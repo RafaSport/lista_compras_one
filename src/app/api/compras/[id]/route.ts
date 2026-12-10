@@ -1,5 +1,6 @@
 import "server-only";
 
+import { uuidSchema } from "@/schemas/comum";
 import { prisma } from "@/server/prisma";
 import { usuarioAtual } from "@/server/sessao";
 
@@ -16,8 +17,12 @@ export async function GET(_requisicao: Request, { params }: ContextoRota): Promi
     }
 
     const { id } = await params;
+    const idValidado = uuidSchema.safeParse(id);
+    if (!idValidado.success) {
+      return Response.json({ erro: "Identificador inválido." }, { status: 400 });
+    }
     const compra = await prisma.compra.findFirst({
-      where: { id, usuarioId, situacao: "finalizada" },
+      where: { id: idValidado.data, usuarioId, situacao: "finalizada" },
       select: {
         id: true,
         usuarioId: true,
