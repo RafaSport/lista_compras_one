@@ -1,18 +1,15 @@
 "use client";
 
-import { Campo } from "@/components/forms/campo";
-import { Formulario } from "@/components/forms/formulario";
+import { FormularioCadastroComCor } from "@/components/forms/formulario-cadastro-com-cor";
 import { Erro, Esqueleto } from "@/components/states";
 import { Botao } from "@/components/ui/botao";
-import { SeletorCor } from "@/components/ui/seletor-cor";
 import { useEscritaSupermercados } from "@/hooks/use-escrita-supermercados";
 import { useSupermercados } from "@/hooks/use-supermercados";
 import { useUsuarioSessao } from "@/hooks/use-usuario-sessao";
 import { supermercadoSchema } from "@/schemas/cadastros";
-import type { CorLista, Supermercado } from "@/types/banco-local";
+import type { Supermercado } from "@/types/banco-local";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useSearchParams } from "next/navigation";
 
 // Tela de criação e edição de mercado.
 // Com ?id=<mercadoId> na URL, o formulário entra em modo de edição.
@@ -67,84 +64,39 @@ function CarregarMercado({ usuarioId }: { usuarioId: string }) {
   );
 }
 
-type Props = {
+function FormularioMercado({
+  usuarioId,
+  mercado,
+}: {
   usuarioId: string;
-  /** Mercado em edição, ou null no cadastro novo. */
   mercado: Supermercado | null;
-};
-
-function FormularioMercado({ usuarioId, mercado }: Props) {
-  const router = useRouter();
+}) {
   // Escrita sem inscrição reativa: não segura a navegação.
   const { criar, atualizar } = useEscritaSupermercados(usuarioId);
-  const editando = mercado !== null;
-
-  // Estado inicial derivado do que já está carregado, na própria montagem.
-  const [nome, definirNome] = useState(() => mercado?.nome ?? "");
-  const [cor, definirCor] = useState<CorLista | null>(() => mercado?.cor ?? null);
-  const [erro, definirErro] = useState<string | null>(null);
-  const [salvando, definirSalvando] = useState(false);
-
-  const validacao = supermercadoSchema.safeParse({ nome, cor: cor ?? undefined });
-  const podeSalvar = validacao.success && !salvando;
-
-  async function salvar(evento: React.FormEvent) {
-    evento.preventDefault();
-    if (!validacao.success) {
-      definirErro(validacao.error.issues[0]?.message ?? "Dados inválidos.");
-      return;
-    }
-    definirSalvando(true);
-    definirErro(null);
-    try {
-      if (mercado) {
-        await atualizar({ id: mercado.id, dados: validacao.data });
-      } else {
-        await criar(validacao.data);
-      }
-      if (!mercado) {
-        definirNome("");
-        definirCor(null);
-      }
-      // Recuar desfaz o push do link que abriu esta tela.
-      if (window.history.length > 1) {
-        router.back();
-      } else {
-        router.replace("/mercados");
-      }
-    } catch (causa) {
-      definirErro(causa instanceof Error ? causa.message : "Não foi possível salvar o mercado.");
-    } finally {
-      // Sempre libera o botão, mesmo quando a navegação não conclui.
-      definirSalvando(false);
-    }
-  }
 
   return (
-    <Formulario onSubmit={salvar} erroGeral={erro} className="gap-3">
-      <p className="text-foreground text-center text-sm font-medium">
-        {editando ? "Editar Mercado" : "Informações do Mercado Novo"}
-      </p>
-      <Campo
-        rotulo="Nome do Mercado"
-        value={nome}
-        onChange={(evento) => definirNome(evento.target.value)}
-        placeholder="Ex: Assaí, Pão de Açúcar..."
-        maxLength={40}
-        autoComplete="off"
-        obrigatorio
-      />
-      <SeletorCor valor={cor} aoMudar={definirCor} rotulo="Cor do Mercado" />
-      <div className="flex gap-2">
-        <Link href="/mercados" className="flex flex-1">
-          <Botao type="button" variante="secundario" className="w-full">
-            Cancelar
-          </Botao>
-        </Link>
-        <Botao type="submit" disabled={!podeSalvar} carregando={salvando} className="flex-1">
-          {editando ? "Salvar Alterações" : "Salvar Mercado"}
-        </Botao>
-      </div>
-    </Formulario>
+    <FormularioCadastroComCor
+      schema={supermercadoSchema}
+      editando={mercado !== null}
+      nomeInicial={mercado?.nome}
+      corInicial={mercado?.cor}
+      rotulos={{
+        tituloNovo: "Informações do Mercado Novo",
+        tituloEdicao: "Editar Mercado",
+        campoNome: "Nome do Mercado",
+        placeholderNome: "Ex: Assaí, Pão de Açúcar...",
+        campoCor: "Cor do Mercado",
+        botaoSalvarNovo: "Salvar Mercado",
+      }}
+      destinoFallback="/mercados"
+      mensagemErroPadrao="Não foi possível salvar o mercado."
+      salvar={async (dados, editando) => {
+        if (editando && mercado) {
+          await atualizar({ id: mercado.id, dados });
+          return;
+        }
+        await criar(dados);
+      }}
+    />
   );
 }

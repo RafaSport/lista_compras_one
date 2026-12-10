@@ -1,18 +1,15 @@
 "use client";
 
-import { Campo } from "@/components/forms/campo";
-import { Formulario } from "@/components/forms/formulario";
+import { FormularioCadastroComCor } from "@/components/forms/formulario-cadastro-com-cor";
 import { Erro, Esqueleto } from "@/components/states";
 import { Botao } from "@/components/ui/botao";
-import { SeletorCor } from "@/components/ui/seletor-cor";
 import { useEscritaTiposLista } from "@/hooks/use-escrita-tipos-lista";
 import { useTiposLista } from "@/hooks/use-tipos-lista";
 import { useUsuarioSessao } from "@/hooks/use-usuario-sessao";
 import { tipoListaSchema } from "@/schemas/cadastros";
-import type { CorLista, TipoLista } from "@/types/banco-local";
+import type { TipoLista } from "@/types/banco-local";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useSearchParams } from "next/navigation";
 
 // Tela de criação e edição de lista.
 // Com ?id=<listaId> na URL, o formulário entra em modo de edição.
@@ -65,88 +62,33 @@ function CarregarLista({ usuarioId }: { usuarioId: string }) {
   return <FormularioLista key={listaId ?? "nova"} usuarioId={usuarioId} lista={listaAtual} />;
 }
 
-type Props = {
-  usuarioId: string;
-  /** Lista em edição, ou null no cadastro novo. */
-  lista: TipoLista | null;
-};
-
-function FormularioLista({ usuarioId, lista }: Props) {
-  const router = useRouter();
+function FormularioLista({ usuarioId, lista }: { usuarioId: string; lista: TipoLista | null }) {
   // Escrita sem inscrição reativa: não segura a navegação.
   const { criar, atualizar } = useEscritaTiposLista(usuarioId);
 
-  const editando = lista !== null;
-
-  // Estado inicial derivado do que já está carregado, na própria montagem.
-  const [nome, definirNome] = useState(() => lista?.nome ?? "");
-  const [cor, definirCor] = useState<CorLista | null>(() => lista?.cor ?? null);
-  const [erro, definirErro] = useState<string | null>(null);
-  const [salvando, definirSalvando] = useState(false);
-
-  const validacao = tipoListaSchema.safeParse({ nome, cor: cor ?? undefined });
-  const podeSalvar = validacao.success && !salvando;
-
-  async function salvar(evento: React.FormEvent) {
-    evento.preventDefault();
-    if (!validacao.success) {
-      definirErro(validacao.error.issues[0]?.message ?? "Dados inválidos.");
-      return;
-    }
-    definirSalvando(true);
-    definirErro(null);
-    try {
-      if (lista) {
-        await atualizar({ id: lista.id, dados: validacao.data });
-      } else {
-        await criar(validacao.data);
-      }
-      if (!lista) {
-        definirNome("");
-        definirCor(null);
-      }
-      // Mesma razão do formulário de item: recuar desfaz o push do link.
-      if (window.history.length > 1) {
-        router.back();
-      } else {
-        router.replace("/listas");
-      }
-    } catch (causa) {
-      definirErro(causa instanceof Error ? causa.message : "Não foi possível salvar a lista.");
-    } finally {
-      // Sempre libera o botão, mesmo quando a navegação não conclui.
-      definirSalvando(false);
-    }
-  }
-
   return (
-    <Formulario onSubmit={salvar} erroGeral={erro} className="gap-3">
-      <p className="text-foreground text-center text-sm font-medium">
-        {editando ? "Editar Lista" : "Informações da Lista Nova"}
-      </p>
-
-      <Campo
-        rotulo="Nome da Lista"
-        value={nome}
-        onChange={(evento) => definirNome(evento.target.value)}
-        placeholder="Ex: Alimentos, Limpeza..."
-        maxLength={40}
-        autoComplete="off"
-        obrigatorio
-      />
-
-      <SeletorCor valor={cor} aoMudar={definirCor} />
-
-      <div className="flex gap-2">
-        <Link href="/listas" className="flex flex-1">
-          <Botao type="button" variante="secundario" className="w-full">
-            Cancelar
-          </Botao>
-        </Link>
-        <Botao type="submit" disabled={!podeSalvar} carregando={salvando} className="flex-1">
-          {editando ? "Salvar Alterações" : "Salvar Lista"}
-        </Botao>
-      </div>
-    </Formulario>
+    <FormularioCadastroComCor
+      schema={tipoListaSchema}
+      editando={lista !== null}
+      nomeInicial={lista?.nome}
+      corInicial={lista?.cor}
+      rotulos={{
+        tituloNovo: "Informações da Lista Nova",
+        tituloEdicao: "Editar Lista",
+        campoNome: "Nome da Lista",
+        placeholderNome: "Ex: Alimentos, Limpeza...",
+        campoCor: "Cor da Lista",
+        botaoSalvarNovo: "Salvar Lista",
+      }}
+      destinoFallback="/listas"
+      mensagemErroPadrao="Não foi possível salvar a lista."
+      salvar={async (dados, editando) => {
+        if (editando && lista) {
+          await atualizar({ id: lista.id, dados });
+          return;
+        }
+        await criar(dados);
+      }}
+    />
   );
 }
