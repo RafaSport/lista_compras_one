@@ -1,20 +1,17 @@
 "use client";
 
-import { DialogoNovoMercado } from "@/components/compras/dialogo-novo-mercado";
 import { SelecaoLista } from "@/components/compras/selecao-lista";
 import { SelecaoMercado } from "@/components/compras/selecao-mercado";
 import { Erro, Esqueleto, Vazio } from "@/components/states";
-import { AvisoCentral } from "@/components/ui/aviso-central";
 import { AvatarLetra } from "@/components/ui/avatar-letra";
+import { AvisoCentral } from "@/components/ui/aviso-central";
 import { Botao } from "@/components/ui/botao";
-import { Dialogo } from "@/components/ui/dialogo";
-import { LinkTexto } from "@/components/ui/link-texto";
-import { corDoMercado } from "@/domain/nova-compra";
 import { useNovaCompra } from "@/hooks/use-nova-compra";
 import { useVoltar } from "@/hooks/use-voltar";
 
 // Tela de nova compra em dois passos: mercado e depois lista.
 // Só desenha: estado e regras ficam no useNovaCompra.
+// Cadastro e exclusão de mercado acontecem na aba Mercados.
 export function FormularioNovaCompra({ usuarioId }: { usuarioId: string }) {
   const fluxo = useNovaCompra(usuarioId);
   const cancelar = useVoltar("/compras");
@@ -22,7 +19,6 @@ export function FormularioNovaCompra({ usuarioId }: { usuarioId: string }) {
   if (fluxo.carregando) {
     return <Esqueleto variante="cartao" quantidade={3} />;
   }
-
   if (fluxo.erro) {
     return <Erro descricao={fluxo.erro} />;
   }
@@ -42,32 +38,25 @@ export function FormularioNovaCompra({ usuarioId }: { usuarioId: string }) {
         </div>
 
         {escolhendoMercado ? (
-          <>
-            {fluxo.mercados.length === 0 ? (
-              <Vazio
-                titulo="Nenhum supermercado"
-                descricao="Cadastre um mercado para começar a compra."
-              />
-            ) : (
-              <SelecaoMercado
-                mercados={fluxo.mercados}
-                mercadoId={fluxo.mercadoId}
-                aoSelecionar={fluxo.selecionarMercado}
-                aoExcluir={fluxo.pedirExclusao}
-              />
-            )}
-
-            <Botao variante="secundario" onClick={fluxo.abrirNovoMercado} className="w-full">
-              + Novo supermercado
-            </Botao>
-          </>
+          fluxo.mercados.length === 0 ? (
+            <Vazio
+              titulo="Nenhum mercado cadastrado"
+              descricao="Cadastre um mercado na aba Mercados para começar a compra."
+            />
+          ) : (
+            <SelecaoMercado
+              mercados={fluxo.mercados}
+              mercadoId={fluxo.mercadoId}
+              aoSelecionar={fluxo.selecionarMercado}
+            />
+          )
         ) : (
           <>
             {fluxo.mercadoSelecionado && (
               <div className="border-primary/30 bg-card flex items-center gap-3 rounded-lg border p-3">
                 <AvatarLetra
                   nome={fluxo.mercadoSelecionado.nome}
-                  cor={corDoMercado(fluxo.mercadoSelecionado.id)}
+                  cor={fluxo.mercadoSelecionado.cor ?? "verde"}
                 />
                 <div className="min-w-0 flex-1">
                   <p className="text-card-foreground truncate text-sm font-medium">
@@ -77,7 +66,6 @@ export function FormularioNovaCompra({ usuarioId }: { usuarioId: string }) {
                 </div>
               </div>
             )}
-
             {fluxo.listas.length === 0 ? (
               <Vazio
                 titulo="Nenhuma lista criada"
@@ -91,10 +79,6 @@ export function FormularioNovaCompra({ usuarioId }: { usuarioId: string }) {
                 aoSelecionar={fluxo.selecionarLista}
               />
             )}
-
-            <LinkTexto href="/listas/nova" className="self-center text-sm">
-              Criar nova lista
-            </LinkTexto>
           </>
         )}
 
@@ -106,7 +90,6 @@ export function FormularioNovaCompra({ usuarioId }: { usuarioId: string }) {
           >
             {escolhendoMercado ? "Cancelar" : "Trocar mercado"}
           </Botao>
-
           {escolhendoMercado ? (
             <Botao onClick={fluxo.avancar} disabled={!fluxo.podeAvancar} className="flex-1">
               Escolher a lista
@@ -123,30 +106,6 @@ export function FormularioNovaCompra({ usuarioId }: { usuarioId: string }) {
           )}
         </div>
       </div>
-
-      <DialogoNovoMercado
-        aberto={fluxo.novoMercadoAberto}
-        nome={fluxo.nomeNovoMercado}
-        salvando={fluxo.salvandoMercado}
-        aoMudarNome={fluxo.definirNomeNovoMercado}
-        aoFechar={fluxo.fecharNovoMercado}
-        aoConfirmar={fluxo.adicionarMercado}
-      />
-
-      <Dialogo
-        aberto={fluxo.mercadoParaExcluir !== null}
-        aoFechar={fluxo.cancelarExclusao}
-        titulo="Excluir supermercado"
-        descricao={
-          fluxo.mercadoParaExcluir
-            ? `Excluir "${fluxo.mercadoParaExcluir.nome}"? Se já houver compras com este mercado, ele será desativado em vez de apagado.`
-            : undefined
-        }
-        textoConfirmar="Excluir"
-        aoConfirmar={fluxo.confirmarExclusao}
-        carregando={fluxo.excluindoMercado}
-        varianteConfirmar="perigo"
-      />
 
       <AvisoCentral
         mensagem={fluxo.aviso}
