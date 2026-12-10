@@ -1,9 +1,11 @@
 /** Regras puras do item padrão de uma lista. Sem React, sem banco, sem navegação. */
-import { unidadeSchema } from "../schemas/unidade";
 import type { ItemLista, Produto } from "../types/banco-local";
-import { normalizarNomeProduto, tipoMedidaDaUnidade } from "./tipo-medida-da-unidade";
+import { numeroPositivoOu } from "./numero";
+import { normalizarNomeProduto } from "./texto";
+import { tipoMedidaDaUnidade } from "./tipo-medida-da-unidade";
+import { UNIDADES, type Unidade } from "./unidade";
 
-export type Unidade = ItemLista["unidade_padrao"];
+export type { Unidade } from "./unidade";
 
 /** Valores do formulário, do jeito que a tela manipula. */
 export type ValoresItem = {
@@ -28,7 +30,7 @@ export const VALORES_VAZIOS: ValoresItem = {
 };
 
 // Ordem de exibição no seletor: "un" primeiro, porque é o padrão e o mais usado.
-// Tipado como Unidade: uma unidade nova no schema obriga a entrar nesta lista.
+// Tipado como Unidade: uma unidade nova no contrato obriga a entrar nesta lista.
 const ORDEM_EXIBICAO: readonly Unidade[] = ["un", "kg", "g", "L", "ml"];
 
 export const OPCOES_UNIDADE: { valor: Unidade; rotulo: string }[] = ORDEM_EXIBICAO.map(
@@ -37,13 +39,12 @@ export const OPCOES_UNIDADE: { valor: Unidade; rotulo: string }[] = ORDEM_EXIBIC
 
 /** Confere se o valor veio do contrato, em vez de confiar num cast. */
 export function unidadeValida(valor: string): valor is Unidade {
-  return unidadeSchema.safeParse(valor).success;
+  return (UNIDADES as readonly string[]).includes(valor);
 }
 
 /** Quantidade digitada vira número; vazio ou inválido cai no padrão 1. */
 export function quantidadeOuPadrao(valor: string, padrao = 1): number {
-  const numero = Number(valor);
-  return Number.isFinite(numero) && numero > 0 ? numero : padrao;
+  return numeroPositivoOu(valor, padrao);
 }
 
 /** Só habilita o botão quando a descrição tem tamanho para virar produto. */
@@ -59,7 +60,6 @@ export function produtoCorrespondente(
 ): Produto | undefined {
   const alvo = normalizarNomeProduto(nome);
   const tipoMedida = tipoMedidaDaUnidade(unidade);
-
   return produtos.find(
     (produto) => normalizarNomeProduto(produto.nome) === alvo && produto.tipo_medida === tipoMedida,
   );
@@ -84,11 +84,9 @@ export function itemJaEstaNaLista(
 
   return itens.some((item) => {
     if (item.id === ignorarItemId) return false;
-
     const produto = produtoPorId.get(item.produto_id);
     if (!produto) return false;
     if (normalizarNomeProduto(produto.nome) !== alvo) return false;
-
     // Sem unidade informada, mantém o comportamento antigo (só o nome).
     return tipoAlvo === null || produto.tipo_medida === tipoAlvo;
   });
@@ -100,9 +98,7 @@ export function valoresIniciaisDoItem(
   produtos: Produto[],
 ): ValoresItem {
   if (!item) return VALORES_VAZIOS;
-
   const produto = produtos.find((candidato) => candidato.id === item.produto_id);
-
   return {
     descricao: produto?.nome ?? "",
     unidade: item.unidade_padrao,

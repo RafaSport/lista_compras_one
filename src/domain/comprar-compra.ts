@@ -1,9 +1,11 @@
 /** Regras puras da compra no mercado: separar itens, rotular e converter. */
 import type { ItemCompra, Produto } from "../types/banco-local";
 import { formatarReais } from "./formato-moeda";
+import { numeroPositivo } from "./numero";
+import { compararTexto } from "./ordenacao";
+import type { TipoMedida, Unidade } from "./unidade";
 
-type Unidade = ItemCompra["unidade"];
-type TipoMedida = Produto["tipo_medida"];
+export type { TipoMedida, Unidade } from "./unidade";
 
 export type LinhaItemCompra = {
   itemId: string;
@@ -22,8 +24,6 @@ export type LinhaItemCompra = {
   compradoEm: string | null;
   marca: string | null;
 };
-
-const colador = new Intl.Collator("pt-BR", { sensitivity: "base", numeric: true });
 
 /**
  * Junta item e nome do produto em uma linha exibível.
@@ -53,7 +53,7 @@ export function montarLinhasItens(itens: ItemCompra[], produtos: Produto[]): Lin
         marca: item.marca ?? null,
       };
     })
-    .sort((a, b) => colador.compare(a.nome, b.nome));
+    .sort((a, b) => compararTexto(a.nome, b.nome));
 }
 
 export type SecoesItens = {
@@ -94,8 +94,7 @@ export function rotuloSecao(titulo: string, quantidade: number): string {
 
 /** Converte o conteúdo digitado em número positivo. Aceita vírgula. */
 export function conteudoNumerico(valor: string): number | null {
-  const numero = Number(valor.trim().replace(",", "."));
-  return Number.isFinite(numero) && numero > 0 ? numero : null;
+  return numeroPositivo(valor);
 }
 
 /**
