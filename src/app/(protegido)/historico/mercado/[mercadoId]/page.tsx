@@ -15,18 +15,17 @@ import { useCompras } from "@/hooks/use-compras";
 import { useSupermercados } from "@/hooks/use-supermercados";
 import { useTiposLista } from "@/hooks/use-tipos-lista";
 import { CabecalhoTela } from "@/components/ui/cabecalho-tela";
+import { useUsuarioSessao } from "@/hooks/use-usuario-sessao";
 
 export default function PaginaMercadoHistorico() {
-  const { data: sessao, status } = useSession();
-  const usuarioId = sessao?.user?.id ?? "";
+  const { usuarioId, carregando, semSessao } = useUsuarioSessao();
   const parametros = useParams<{ mercadoId: string }>();
   const mercadoId = typeof parametros?.mercadoId === "string" ? parametros.mercadoId : "";
 
-  if (status === "loading") {
+  if (carregando) {
     return <Esqueleto variante="linha" quantidade={5} />;
   }
-
-  if (status === "unauthenticated" || !usuarioId || !mercadoId) {
+  if (semSessao || !mercadoId) {
     return (
       <Erro
         titulo="Não foi possível abrir o mercado"
@@ -34,7 +33,6 @@ export default function PaginaMercadoHistorico() {
       />
     );
   }
-
   return <ConteudoMercado usuarioId={usuarioId} mercadoId={mercadoId} />;
 }
 

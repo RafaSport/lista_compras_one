@@ -3,25 +3,23 @@
 import { FormularioMontagem } from "@/components/compras/formulario-montagem";
 import { Erro, Esqueleto } from "@/components/states";
 import { LinkTexto } from "@/components/ui/link-texto";
+import { Redirecionar } from "@/components/ui/redirecionar";
 import { rotaDaCompra } from "@/domain/situacao-compra";
 import { useDadosMontagem } from "@/hooks/use-dados-montagem";
-import { useSession } from "next-auth/react";
-import { useParams, useRouter } from "next/navigation";
-import { useEffect } from "react";
+import { useUsuarioSessao } from "@/hooks/use-usuario-sessao";
+import { useParams } from "next/navigation";
 
 // Rota da montagem da compra. Só resolve sessão e parâmetros;
 // o conteúdo vive em components/compras/formulario-montagem.
 export default function PaginaMontarCompra() {
-  const { data: sessao, status } = useSession();
-  const usuarioId = sessao?.user?.id ?? "";
+  const { usuarioId, carregando, semSessao } = useUsuarioSessao();
   const parametros = useParams<{ id: string }>();
   const compraId = typeof parametros?.id === "string" ? parametros.id : "";
 
-  if (status === "loading") {
+  if (carregando) {
     return <Esqueleto variante="linha" quantidade={5} />;
   }
-
-  if (status === "unauthenticated" || !usuarioId || !compraId) {
+  if (semSessao || !compraId) {
     return (
       <Erro
         titulo="Não foi possível abrir a compra"
@@ -29,7 +27,6 @@ export default function PaginaMontarCompra() {
       />
     );
   }
-
   return <ConteudoMontagem usuarioId={usuarioId} compraId={compraId} />;
 }
 
@@ -39,11 +36,9 @@ function ConteudoMontagem({ usuarioId, compraId }: { usuarioId: string; compraId
   if (dados.carregando) {
     return <Esqueleto variante="linha" quantidade={5} />;
   }
-
   if (dados.erro) {
     return <Erro descricao={dados.erro} />;
   }
-
   if (dados.compraNaoEncontrada || !dados.compra) {
     return (
       <div className="flex flex-col gap-3">
@@ -59,7 +54,6 @@ function ConteudoMontagem({ usuarioId, compraId }: { usuarioId: string; compraId
   }
 
   const { compra } = dados;
-
   // Uma compra que já saiu da montagem vai para a tela certa, em vez de
   // abrir um formulário que não pode mais salvar.
   if (compra.situacao !== "em_montagem") {
@@ -77,14 +71,4 @@ function ConteudoMontagem({ usuarioId, compraId }: { usuarioId: string; compraId
       nomeMercado={dados.nomeMercado}
     />
   );
-}
-
-function Redirecionar({ destino }: { destino: string }) {
-  const router = useRouter();
-
-  useEffect(() => {
-    router.replace(destino);
-  }, [destino, router]);
-
-  return <Esqueleto variante="linha" quantidade={3} />;
 }

@@ -2,18 +2,16 @@
 
 import { FormularioNovaCompra } from "@/components/compras/formulario-nova-compra";
 import { Erro, Esqueleto } from "@/components/states";
-import { useSession } from "next-auth/react";
+import { useUsuarioSessao } from "@/hooks/use-usuario-sessao";
 
 // Rota de criação de compra. Só resolve a sessão.
 export default function PaginaNovaCompra() {
-  const { data: sessao, status } = useSession();
-  const usuarioId = sessao?.user?.id ?? "";
+  const { usuarioId, carregando, semSessao } = useUsuarioSessao();
 
-  if (status === "loading") {
+  if (carregando) {
     return <Esqueleto variante="cartao" quantidade={3} />;
   }
-
-  if (status === "unauthenticated" || !usuarioId) {
+  if (semSessao) {
     return (
       <Erro
         titulo="Não foi possível abrir a nova compra"
@@ -21,6 +19,5 @@ export default function PaginaNovaCompra() {
       />
     );
   }
-
   return <FormularioNovaCompra usuarioId={usuarioId} />;
 }

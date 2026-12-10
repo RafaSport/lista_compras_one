@@ -1,6 +1,5 @@
 "use client";
 
-import { useSession } from "next-auth/react";
 import { useParams } from "next/navigation";
 
 import { Erro, Esqueleto, Vazio } from "@/components/states";
@@ -16,18 +15,17 @@ import { useItensCompra } from "@/hooks/use-itens-compra";
 import { useProdutos } from "@/hooks/use-produtos";
 import { useSupermercados } from "@/hooks/use-supermercados";
 import { useTiposLista } from "@/hooks/use-tipos-lista";
+import { useUsuarioSessao } from "@/hooks/use-usuario-sessao";
 
 export default function PaginaDetalheHistorico() {
-  const { data: sessao, status } = useSession();
-  const usuarioId = sessao?.user?.id ?? "";
+  const { usuarioId, carregando, semSessao } = useUsuarioSessao();
   const parametros = useParams<{ id: string }>();
   const compraId = typeof parametros?.id === "string" ? parametros.id : "";
 
-  if (status === "loading") {
+  if (carregando) {
     return <Esqueleto variante="linha" quantidade={5} />;
   }
-
-  if (status === "unauthenticated" || !usuarioId || !compraId) {
+  if (semSessao || !compraId) {
     return (
       <Erro
         titulo="Não foi possível abrir a compra"
@@ -35,7 +33,6 @@ export default function PaginaDetalheHistorico() {
       />
     );
   }
-
   return <ConteudoDetalhe usuarioId={usuarioId} compraId={compraId} />;
 }
 

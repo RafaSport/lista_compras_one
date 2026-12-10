@@ -1,26 +1,23 @@
 "use client";
 
-import Link from "next/link";
-import { useSession } from "next-auth/react";
-
-import { formatarData } from "@/domain/formato-data";
 import { Erro, Esqueleto, Vazio } from "@/components/states";
 import { Cartao } from "@/components/ui/cartao";
 import { Etiqueta } from "@/components/ui/etiqueta";
+import { formatarData } from "@/domain/formato-data";
 import { formatarReais } from "@/domain/formato-moeda";
 import { resumirHistoricoPorMercado } from "@/domain/historico-por-mercado";
 import { useCompras } from "@/hooks/use-compras";
 import { useSupermercados } from "@/hooks/use-supermercados";
+import { useUsuarioSessao } from "@/hooks/use-usuario-sessao";
+import Link from "next/link";
 
 export default function PaginaHistorico() {
-  const { data: sessao, status } = useSession();
-  const usuarioId = sessao?.user?.id ?? "";
+  const { usuarioId, carregando, semSessao } = useUsuarioSessao();
 
-  if (status === "loading") {
+  if (carregando) {
     return <Esqueleto variante="linha" quantidade={4} />;
   }
-
-  if (status === "unauthenticated" || !usuarioId) {
+  if (semSessao) {
     return (
       <Erro
         titulo="Não foi possível abrir o histórico"
@@ -28,14 +25,12 @@ export default function PaginaHistorico() {
       />
     );
   }
-
   return <ConteudoHistorico usuarioId={usuarioId} />;
 }
 
 function ConteudoHistorico({ usuarioId }: { usuarioId: string }) {
   const { dados: compras, carregando, erro } = useCompras(usuarioId);
   const { dados: mercados } = useSupermercados(usuarioId);
-
   const resumos = resumirHistoricoPorMercado(compras);
   const nomeDoMercado = (id: string) =>
     mercados.find((mercado) => mercado.id === id)?.nome ?? "Supermercado removido";
@@ -45,9 +40,7 @@ function ConteudoHistorico({ usuarioId }: { usuarioId: string }) {
       <h1 className="text-foreground text-lg font-semibold">Histórico</h1>
 
       {erro && <Erro descricao={erro} />}
-
       {!erro && carregando && <Esqueleto variante="linha" quantidade={3} />}
-
       {!erro && !carregando && resumos.length === 0 && (
         <Vazio
           titulo="Nenhuma compra finalizada"

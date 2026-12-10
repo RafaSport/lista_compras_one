@@ -1,7 +1,5 @@
 "use client";
 
-import { useSession } from "next-auth/react";
-
 import { BarraHorizontal } from "@/components/estatisticas/barra-horizontal";
 import { GraficoMeses } from "@/components/estatisticas/grafico-meses";
 import { Erro, Esqueleto, Vazio } from "@/components/states";
@@ -11,18 +9,17 @@ import { formatarReais, formatarReaisOuTraco } from "@/domain/formato-moeda";
 import { useCompras } from "@/hooks/use-compras";
 import { useSupermercados } from "@/hooks/use-supermercados";
 import { useTiposLista } from "@/hooks/use-tipos-lista";
+import { useUsuarioSessao } from "@/hooks/use-usuario-sessao";
 
 // Tela de Estatísticas: totais gerais, evolução mensal e rankings.
 // Toda a conta vem de calcularEstatisticas; aqui só se renderiza.
 export default function PaginaEstatisticas() {
-  const { data: sessao, status } = useSession();
-  const usuarioId = sessao?.user?.id ?? "";
+  const { usuarioId, carregando, semSessao } = useUsuarioSessao();
 
-  if (status === "loading") {
+  if (carregando) {
     return <Esqueleto variante="cartao" quantidade={3} />;
   }
-
-  if (status === "unauthenticated" || !usuarioId) {
+  if (semSessao) {
     return (
       <Erro
         titulo="Não foi possível abrir as estatísticas"
@@ -30,7 +27,6 @@ export default function PaginaEstatisticas() {
       />
     );
   }
-
   return <ConteudoEstatisticas usuarioId={usuarioId} />;
 }
 
@@ -48,8 +44,9 @@ function ConteudoEstatisticas({ usuarioId }: { usuarioId: string }) {
 
   // Doze meses bastam para a leitura no celular; o resto continua no histórico.
   const meses = estatisticas.porMes.slice(-12);
-  const maiorMercado = estatisticas.porMercado[0]?.total ?? 1;
-  const maiorLista = estatisticas.porLista[0]?.total ?? 1;
+  // "|| 1" cobre total zero, que geraria NaN na largura da barra.
+  const maiorMercado = estatisticas.porMercado[0]?.total || 1;
+  const maiorLista = estatisticas.porLista[0]?.total || 1;
 
   return (
     <div className="flex flex-col gap-4">

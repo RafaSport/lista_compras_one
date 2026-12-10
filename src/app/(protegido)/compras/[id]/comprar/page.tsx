@@ -1,6 +1,5 @@
 "use client";
 
-import { useSession } from "next-auth/react";
 import { useParams } from "next/navigation";
 import { useState } from "react";
 
@@ -18,21 +17,20 @@ import { formatarReais } from "@/domain/formato-moeda";
 import { podeFinalizarCompra } from "@/domain/pode-finalizar-compra";
 import { rotaDaCompra } from "@/domain/situacao-compra";
 import { useDadosComprar } from "@/hooks/use-dados-comprar";
+import { useUsuarioSessao } from "@/hooks/use-usuario-sessao";
 import { mensagemDeErro } from "@/local-db/erros";
 
 // Compra no mercado. A rota só resolve sessão e parâmetros;
 // o conteúdo vive em ConteudoComprar.
 export default function PaginaComprar() {
-  const { data: sessao, status } = useSession();
-  const usuarioId = sessao?.user?.id ?? "";
+  const { usuarioId, carregando, semSessao } = useUsuarioSessao();
   const parametros = useParams<{ id: string }>();
   const compraId = typeof parametros?.id === "string" ? parametros.id : "";
 
-  if (status === "loading") {
+  if (carregando) {
     return <Esqueleto variante="linha" quantidade={5} />;
   }
-
-  if (status === "unauthenticated" || !usuarioId || !compraId) {
+  if (semSessao || !compraId) {
     return (
       <Erro
         titulo="Não foi possível abrir a compra"
@@ -40,7 +38,6 @@ export default function PaginaComprar() {
       />
     );
   }
-
   return <ConteudoComprar usuarioId={usuarioId} compraId={compraId} />;
 }
 
