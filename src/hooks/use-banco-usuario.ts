@@ -17,8 +17,9 @@ export function useBancoUsuario(usuarioId: string): BancoDoUsuario {
   const resultadoId = uuidSchema.safeParse(usuarioId);
   const banco = resultadoId.success ? abrirBanco(resultadoId.data) : null;
 
+  // banco nulo só acontece com id inválido, então a mensagem descreve a causa real.
   const exigirBanco = useCallback(() => {
-    if (!banco) throw new Error("Sessão ainda não carregada.");
+    if (!banco) throw new Error("Identificador de usuário inválido.");
     return banco;
   }, [banco]);
 

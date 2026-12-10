@@ -1,16 +1,14 @@
 "use client";
 /** Progresso e valor parcial das compras ativas, de forma reativa. */
 import type { ResumoItensCompra } from "../domain/resumo-compras";
-import { abrirBanco } from "../local-db/abrir-banco";
 import { resumirItensDeCompras } from "../local-db/repositories/itens-compra";
-import { uuidSchema } from "../schemas/comum";
+import { useBancoUsuario } from "./use-banco-usuario";
 import { useConsultaReativa } from "./use-consulta-reativa";
 
 const VAZIO: Record<string, ResumoItensCompra> = {};
 
 export function useResumoCompras(usuarioId: string, compraIds: string[]) {
-  const resultadoId = uuidSchema.safeParse(usuarioId);
-  const banco = resultadoId.success ? abrirBanco(resultadoId.data) : null;
+  const { banco, idValido } = useBancoUsuario(usuarioId);
 
   // A lista de ids chega nova a cada render. A chave em texto mantém a
   // dependência estável, evitando reabrir a consulta sem necessidade.
@@ -23,7 +21,7 @@ export function useResumoCompras(usuarioId: string, compraIds: string[]) {
 
   return {
     ...consulta,
-    carregando: resultadoId.success ? consulta.carregando : false,
+    carregando: idValido ? consulta.carregando : false,
     dados: consulta.dados ?? VAZIO,
   };
 }

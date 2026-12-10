@@ -1,9 +1,7 @@
 "use client";
 /** Observa a fila local, envia ao servidor e expõe as pendências para a tela. */
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
-
-import { abrirBanco } from "../local-db/abrir-banco";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { baixarDoServidor } from "../local-db/repositories/download";
 import {
   listarPendencias,
@@ -11,11 +9,10 @@ import {
   type Pendencia,
 } from "../local-db/repositories/sincronizacao";
 import { sincronizarPendentes, type ResultadoSincronizacao } from "../local-db/sincronizar";
-import { uuidSchema } from "../schemas/comum";
+import { useBancoUsuario } from "./use-banco-usuario";
 
 export function useSincronizacao(usuarioId: string) {
-  const resultadoId = uuidSchema.safeParse(usuarioId);
-  const banco = resultadoId.success ? abrirBanco(resultadoId.data) : null;
+  const { banco } = useBancoUsuario(usuarioId);
 
   const [sincronizando, definirSincronizando] = useState(false);
   const [resultado, definirResultado] = useState<ResultadoSincronizacao | null>(null);

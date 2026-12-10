@@ -1,11 +1,11 @@
 "use client";
 /** Expõe resumos reativos e comparação de preços pelo repositório local. */
-import { abrirBanco } from "../local-db/abrir-banco";
 import {
   listarResumoPrecos,
   obterSupermercadoMaisEmConta,
 } from "../local-db/repositories/resumo-precos";
 import type { ComparacaoDePrecoProduto, ResumoPrecoComMedia } from "../types/banco-local";
+import { useBancoUsuario } from "./use-banco-usuario";
 import { useConsultaReativa } from "./use-consulta-reativa";
 
 export function useResumoPrecos(
@@ -13,14 +13,17 @@ export function useResumoPrecos(
   produtoId: string,
   unidadeBase?: ComparacaoDePrecoProduto["unidadeBase"],
 ) {
-  const banco = abrirBanco(usuarioId);
+  const { banco } = useBancoUsuario(usuarioId);
   const comparacao = unidadeBase ? { produtoId, unidadeBase } : null;
+
   const consulta = useConsultaReativa<ResumoPrecoComMedia[]>(
-    () => listarResumoPrecos(banco, { produtoId }),
+    () => (banco ? listarResumoPrecos(banco, { produtoId }) : Promise.resolve([])),
     [banco, produtoId],
   );
+
   const consultaMaisEmConta = useConsultaReativa<ResumoPrecoComMedia | null>(
-    () => (comparacao ? obterSupermercadoMaisEmConta(banco, comparacao) : Promise.resolve(null)),
+    () =>
+      banco && comparacao ? obterSupermercadoMaisEmConta(banco, comparacao) : Promise.resolve(null),
     [banco, produtoId, unidadeBase],
   );
 

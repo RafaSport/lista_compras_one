@@ -1,6 +1,5 @@
 "use client";
 /** Expõe itens de uma compra com leitura reativa e escrita pelo repositório. */
-import { abrirBanco } from "../local-db/abrir-banco";
 import {
   adicionarItemCompra,
   atualizarItemCompra,
@@ -16,12 +15,14 @@ import type {
   IdentificadorItemCompra,
   NovoItemCompra,
 } from "../types/banco-local";
+import { useBancoUsuario } from "./use-banco-usuario";
 import { useConsultaReativa } from "./use-consulta-reativa";
 
 export function useItensCompra(usuarioId: string, compraId: string) {
-  const banco = abrirBanco(usuarioId);
+  const { banco, exigirBanco } = useBancoUsuario(usuarioId);
+
   const consulta = useConsultaReativa(
-    () => listarItensCompra(banco, { compraId }),
+    () => (banco ? listarItensCompra(banco, { compraId }) : Promise.resolve([])),
     [banco, compraId],
   );
 
@@ -29,13 +30,14 @@ export function useItensCompra(usuarioId: string, compraId: string) {
     ...consulta,
     dados: consulta.dados ?? [],
     adicionar: (entrada: NovoItemCompra) =>
-      consulta.executar(() => adicionarItemCompra(banco, entrada)),
+      consulta.executar(() => adicionarItemCompra(exigirBanco(), entrada)),
     atualizar: (entrada: Atualizacao<DadosItemCompra>) =>
-      consulta.executar(() => atualizarItemCompra(banco, entrada)),
-    comprar: (entrada: CompraDeItem) => consulta.executar(() => comprarItem(banco, entrada)),
+      consulta.executar(() => atualizarItemCompra(exigirBanco(), entrada)),
+    comprar: (entrada: CompraDeItem) =>
+      consulta.executar(() => comprarItem(exigirBanco(), entrada)),
     desfazer: (entrada: IdentificadorItemCompra) =>
-      consulta.executar(() => desfazerCompraItem(banco, entrada)),
+      consulta.executar(() => desfazerCompraItem(exigirBanco(), entrada)),
     excluir: (entrada: IdentificadorItemCompra) =>
-      consulta.executar(() => excluirItemCompra(banco, entrada)),
+      consulta.executar(() => excluirItemCompra(exigirBanco(), entrada)),
   };
 }

@@ -1,20 +1,22 @@
 "use client";
 /** Expõe itens padrão de um tipo de lista e suas operações de repositório. */
-import { abrirBanco } from "../local-db/abrir-banco";
-import { listarProdutos } from "../local-db/repositories/produtos";
 import {
   atualizarItemLista,
   criarItemLista,
   excluirItemLista,
   listarItensLista,
 } from "../local-db/repositories/itens-lista";
+import { listarProdutos } from "../local-db/repositories/produtos";
 import { listarTiposLista } from "../local-db/repositories/tipos-lista";
 import type { Atualizacao, DadosItemLista, Identificador } from "../types/banco-local";
+import { useBancoUsuario } from "./use-banco-usuario";
 import { useConsultaReativa } from "./use-consulta-reativa";
 
 export function useItensLista(usuarioId: string, tipoListaId: string) {
-  const banco = abrirBanco(usuarioId);
+  const { banco, exigirBanco } = useBancoUsuario(usuarioId);
+
   const consulta = useConsultaReativa(async () => {
+    if (!banco) return [];
     const [itens, produtos, tipos] = await Promise.all([
       listarItensLista(banco, { tipoListaId }),
       listarProdutos(banco),
@@ -28,9 +30,11 @@ export function useItensLista(usuarioId: string, tipoListaId: string) {
   return {
     ...consulta,
     dados: consulta.dados ?? [],
-    criar: (entrada: DadosItemLista) => consulta.executar(() => criarItemLista(banco, entrada)),
+    criar: (entrada: DadosItemLista) =>
+      consulta.executar(() => criarItemLista(exigirBanco(), entrada)),
     atualizar: (entrada: Atualizacao<DadosItemLista>) =>
-      consulta.executar(() => atualizarItemLista(banco, entrada)),
-    excluir: (entrada: Identificador) => consulta.executar(() => excluirItemLista(banco, entrada)),
+      consulta.executar(() => atualizarItemLista(exigirBanco(), entrada)),
+    excluir: (entrada: Identificador) =>
+      consulta.executar(() => excluirItemLista(exigirBanco(), entrada)),
   };
 }

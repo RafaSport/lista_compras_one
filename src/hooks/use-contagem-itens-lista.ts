@@ -1,15 +1,13 @@
 "use client";
 /** Conta quantos itens padrão cada lista possui, de forma reativa. */
-import { abrirBanco } from "../local-db/abrir-banco";
 import { contarItensListaPorTipo } from "../local-db/repositories/itens-lista";
-import { uuidSchema } from "../schemas/comum";
+import { useBancoUsuario } from "./use-banco-usuario";
 import { useConsultaReativa } from "./use-consulta-reativa";
 
 const CONTAGEM_VAZIA: Record<string, number> = {};
 
 export function useContagemItensLista(usuarioId: string) {
-  const resultadoId = uuidSchema.safeParse(usuarioId);
-  const banco = resultadoId.success ? abrirBanco(resultadoId.data) : null;
+  const { banco, idValido } = useBancoUsuario(usuarioId);
 
   // O genérico explícito evita que o fallback {} reduza o tipo e quebre a indexação por string.
   const consulta = useConsultaReativa<Record<string, number>>(
@@ -19,7 +17,7 @@ export function useContagemItensLista(usuarioId: string) {
 
   return {
     ...consulta,
-    carregando: resultadoId.success ? consulta.carregando : false,
+    carregando: idValido ? consulta.carregando : false,
     dados: consulta.dados ?? CONTAGEM_VAZIA,
   };
 }
