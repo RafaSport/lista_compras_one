@@ -13,6 +13,7 @@ type Item = {
 const itens: Item[] = [
   { href: "/inicio", rotulo: "Início", icone: IconeInicio },
   { href: "/listas", rotulo: "Listas", icone: IconeListas },
+  { href: "/mercados", rotulo: "Mercados", icone: IconeMercados },
   { href: "/compras", rotulo: "Compras", icone: IconeCompras },
   { href: "/historico", rotulo: "Histórico", icone: IconeHistorico },
   { href: "/estatisticas", rotulo: "Estatísticas", icone: IconeEstatisticas },
@@ -143,6 +144,25 @@ function IconeEstatisticas({ className }: { className?: string }) {
       <line x1="18" y1="20" x2="18" y2="10" />
       <line x1="12" y1="20" x2="12" y2="4" />
       <line x1="6" y1="20" x2="6" y2="14" />
+    </svg>
+  );
+}
+
+function IconeMercados({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden
+    >
+      <path d="M3 9h18l-1.6-5.4A2 2 0 0 0 17.5 2h-11a2 2 0 0 0-1.9 1.6L3 9z" />
+      <path d="M4 9v11a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V9" />
+      <path d="M9 21v-6h6v6" />
     </svg>
   );
 }
