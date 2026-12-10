@@ -2,6 +2,7 @@
 
 import { Erro, Esqueleto, Vazio } from "@/components/states";
 import { AvatarLetra } from "@/components/ui/avatar-letra";
+import { AvisoCentral, type Aviso } from "@/components/ui/aviso-central";
 import { Botao } from "@/components/ui/botao";
 import { Dialogo } from "@/components/ui/dialogo";
 import { IconeLapis } from "@/components/ui/icone-lapis";
@@ -10,8 +11,10 @@ import { Lista } from "@/components/ui/lista";
 import { useExclusao } from "@/hooks/use-exclusao";
 import { useSupermercados } from "@/hooks/use-supermercados";
 import { useUsuarioSessao } from "@/hooks/use-usuario-sessao";
+import { mensagemDeErro } from "@/local-db/erros";
 import type { Supermercado } from "@/types/banco-local";
 import Link from "next/link";
+import { useState } from "react";
 
 // Tela de mercados cadastrados (supermercados).
 // Ordena alfabeticamente e concentra as ações de editar e excluir.
@@ -34,7 +37,16 @@ export default function PaginaMercados() {
 
 function ConteudoMercados({ usuarioId }: { usuarioId: string }) {
   const { dados: mercados, carregando, erro, excluir } = useSupermercados(usuarioId);
-  const exclusao = useExclusao({ executar: (id) => excluir({ id }) });
+  const [aviso, definirAviso] = useState<Aviso | null>(null);
+
+  const exclusao = useExclusao({
+    executar: (id) => excluir({ id }),
+    aoFalhar: (causa) =>
+      definirAviso({
+        texto: mensagemDeErro(causa, "Não foi possível excluir o mercado."),
+        chave: Date.now(),
+      }),
+  });
 
   return (
     <div className="flex flex-col gap-4">
@@ -113,6 +125,8 @@ function ConteudoMercados({ usuarioId }: { usuarioId: string }) {
         carregando={exclusao.excluindo}
         varianteConfirmar="perigo"
       />
+
+      <AvisoCentral mensagem={aviso} aoFechar={() => definirAviso(null)} />
     </div>
   );
 }

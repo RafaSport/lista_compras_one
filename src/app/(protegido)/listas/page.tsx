@@ -2,6 +2,7 @@
 
 import { Erro, Esqueleto, Vazio } from "@/components/states";
 import { AvatarLetra } from "@/components/ui/avatar-letra";
+import { AvisoCentral, type Aviso } from "@/components/ui/aviso-central";
 import { Botao } from "@/components/ui/botao";
 import { Dialogo } from "@/components/ui/dialogo";
 import { IconeLapis } from "@/components/ui/icone-lapis";
@@ -11,8 +12,10 @@ import { useContagemItensLista } from "@/hooks/use-contagem-itens-lista";
 import { useExclusao } from "@/hooks/use-exclusao";
 import { useTiposLista } from "@/hooks/use-tipos-lista";
 import { useUsuarioSessao } from "@/hooks/use-usuario-sessao";
+import { mensagemDeErro } from "@/local-db/erros";
 import type { TipoLista } from "@/types/banco-local";
 import Link from "next/link";
+import { useState } from "react";
 
 // Tela de listas criadas (tipos de lista).
 // Ordena alfabeticamente, mostra a data, a quantidade de itens e as ações.
@@ -36,7 +39,16 @@ export default function PaginaListas() {
 function ConteudoListas({ usuarioId }: { usuarioId: string }) {
   const { dados: tiposLista, carregando, erro, excluir } = useTiposLista(usuarioId);
   const { dados: contagens, carregando: carregandoContagem } = useContagemItensLista(usuarioId);
-  const exclusao = useExclusao({ executar: (id) => excluir({ id }) });
+  const [aviso, definirAviso] = useState<Aviso | null>(null);
+
+  const exclusao = useExclusao({
+    executar: (id) => excluir({ id }),
+    aoFalhar: (causa) =>
+      definirAviso({
+        texto: mensagemDeErro(causa, "Não foi possível excluir a lista."),
+        chave: Date.now(),
+      }),
+  });
 
   return (
     <div className="flex flex-col gap-4">
@@ -125,6 +137,8 @@ function ConteudoListas({ usuarioId }: { usuarioId: string }) {
         carregando={exclusao.excluindo}
         varianteConfirmar="perigo"
       />
+
+      <AvisoCentral mensagem={aviso} aoFechar={() => definirAviso(null)} />
     </div>
   );
 }
