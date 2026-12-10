@@ -1,12 +1,12 @@
 # Checklist do Projeto — Lista de Compras
 > Documento de acompanhamento do desenvolvimento.
 > Legenda: `[x]` concluído e verificado · `[ ]` pendente · `[?]` existe no código mas não foi inspecionado a fundo.
-> **Última atualização:** 09/12/2026
+> **Última atualização:** 10/12/2026
 ## Visão geral
 | Estado            | Quantidade | Descrição                                 |
 | ----------------- | ---------- | ----------------------------------------- |
-| `[x]` Concluído   | 122        | Confirmado no código com testes passando  |
-| `[ ]` Pendente    | 44         | Ausente no repositório ou incompleto      |
+| `[x]` Concluído   | 127        | Confirmado no código com testes passando  |
+| `[ ]` Pendente    | 42         | Ausente no repositório ou incompleto      |
 | `[?]` A verificar | 23         | Existe no código mas não foi inspecionado |
 ---
 ## 1. Autenticação e sessão
@@ -74,7 +74,7 @@
 - [x] Repositório de itens-compra
 - [x] Repositório de itens-lista
 - [x] Repositório de produtos
-- [x] Repositório de supermercados
+- [x] Repositório de supermercados, com `cor` gravada em `criar` e `atualizar`
 - [x] Repositório de tipos-lista
 - [x] Repositório de resumo-precos
 - [x] Repositório de sincronização (`montarEnvio`, `marcarConcluida`, `marcarFalha`)
@@ -108,6 +108,8 @@
 - [x] `GET` e `POST /api/produtos`
 - [x] `GET` e `POST /api/supermercados`
 - [x] `GET` e `POST /api/tipos-lista`
+- [x] `cor` repassada ao Prisma nos `POST` de supermercado e tipo de lista
+- [x] `cor` presente no `create` e no `update` dos upserts de `POST /api/compras`
 ### 6.2 Rotas de item
 - [x] `PATCH` e `DELETE /api/compras/[id]`
 - [x] `PATCH` e `DELETE /api/produtos/[id]`
@@ -120,6 +122,7 @@
 ### 6.3 Pendências de API
 - [x] Criar `GET /api/sincronizacao` em `src/app/api/sincronizacao/route.ts`
 - [x] Devolver cadastros e histórico do usuário logado
+- [x] Devolver `cor` nos cadastros de supermercado e tipo de lista
 - [?] Teste: `POST /api/compras` sem sessão devolve 401
 - [?] Teste: `POST /api/compras` com payload inválido devolve 400 e não grava
 - [?] Teste: enviar a mesma compra duas vezes cria um registro só
@@ -141,8 +144,10 @@
 - [ ] Listar compras finalizadas sem `salva_em` no Início
 - [x] Download em aparelho novo via `GET /api/sincronizacao`
 - [x] Reconstruir `resumo_precos` após download
+- [x] Payload da fila leva `cor` do supermercado e do tipo de lista
+- [x] Download preserva a cor local quando o payload não traz o campo
 ---
-## 8. Hooks (23 no total)
+## 8. Hooks (24 no total)
 ### 8.1 Com teste
 - [x] `use-compras.ts` (5 testes)
 - [x] `use-consulta-reativa.ts` (4 testes)
@@ -158,6 +163,7 @@
 - [x] `use-sincronizacao.ts` — criado em 04/12/2026
 - [x] `use-dados-comprar.ts`
 - [x] `use-formulario-item.ts`
+- [x] `use-escrita-supermercados.ts` — criado em 10/12/2026
 - [?] `use-comprar-compra.ts`
 - [?] `use-contagem-itens-lista.ts`
 - [?] `use-dados-formulario-item.ts`
@@ -171,8 +177,8 @@
 ### 8.3 Regra
 - [x] Confirmado: nenhuma tela chama `abrirBanco` direto, só os hooks
 ---
-## 9. Telas (17 no total)
-### 9.1 Implementadas (16)
+## 9. Telas (19 no total)
+### 9.1 Implementadas (18)
 - [x] `/` — 6 linhas, redireciona para área autenticada
 - [x] `/login` — 95 linhas
 - [x] `/cadastro` — 162 linhas
@@ -181,6 +187,8 @@
 - [x] `/listas/nova` — 145 linhas
 - [x] `/listas/[id]` — quatro estados completos (Esqueleto, Vazio, Erro, sucesso)
 - [x] `/listas/[id]/novo` — cadastro e edição via `?id=`, com aviso central
+- [x] `/mercados` — lista alfabética, avatar colorido, lápis e lixeira; cartão abre o histórico do mercado
+- [x] `/mercados/novo` — cadastro e edição via `?id=`, com nome e cor
 - [x] `/compras` — 148 linhas; seções por situação, progresso, valor parcial, excluir
 - [x] `/compras/nova` — 26 linhas
 - [x] `/compras/[id]/montar` — seleção de itens, quantidade ajustável, envio ao mercado
@@ -199,17 +207,18 @@
 - [x] `/cadastros/tipos-lista` — removida; tipos de lista vivem em `/listas`
 - [x] `/comparar` — removida em 04/12/2026
 ### 9.3 Regras transversais
-- [x] Barra inferior com cinco atalhos: Início, Listas, Compras, Histórico, Estatísticas
+- [x] Barra inferior com seis atalhos: Início, Listas, Mercados, Compras, Histórico, Estatísticas
 - [x] Regra de entrada por código da compra: `em_montagem` → montar, `em_aberto` → comprar, `finalizada` → detalhe
 - [x] Quatro estados confirmados em `/listas/[id]`, `/compras/[id]/comprar` e `/estatisticas`
-- [ ] Quatro estados nas telas restantes que usam "Carregando..." cru: `/inicio`, `/listas`, `/listas/nova`, `/historico`
+- [x] `/compras/nova` apenas escolhe mercado e lista; cadastro e exclusão de mercado ficam em `/mercados`
+- [ ] Quatro estados nas telas restantes que usam "Carregando..." cru: `/inicio`, `/listas`, `/listas/nova`, `/mercados`, `/historico`
 ### 9.4 Resumo
 | Estado        | Telas  |
 | ------------- | ------ |
-| Implementadas | 16     |
+| Implementadas | 18     |
 | Pendentes     | 1      |
 | Ausentes      | 0      |
-| **Total**     | **17** |
+| **Total**     | **19** |
 ---
 ## 10. PWA e offline
 - [x] Manifest em `src/app/manifest.ts` ou `public/manifest.webmanifest`
@@ -223,7 +232,7 @@
 - [ ] Teste de uso completo em modo avião
 ---
 ## 11. Qualidade e infraestrutura
-- [x] `npm test` com 338 testes passando em 49 arquivos
+- [x] `npm test` com 331 testes passando (7 testes removidos junto com `corDoMercado` e `nomeDeMercadoValido`)
 - [x] `tsc --noEmit` limpo
 - [x] ESLint sem erros e sem warnings
 - [x] Prettier configurado com `formatar:verificar`
@@ -234,7 +243,7 @@
 - [ ] Resolver 8 vulnerabilidades do `npm audit` sem usar `--force`
 - [ ] Aprovar scripts de instalação do Prisma se necessário
 - [ ] Decidir destino dos arquivos órfãos: `cookie-sessao.ts`, `codigo-convite.ts`, `codigo-convite.test.ts`, `usuarios/route.ts`
-- [ ] Fazer push dos commits locais (cinco commits criados em 09/12/2026: `9b417c0`, `f240c78`, `6c85bfb`, `7ea0ef4`, `b0d9737`)
+- [ ] Fazer push dos commits locais (criados em 09 e 10/12/2026: `9b417c0`, `f240c78`, `6c85bfb`, `7ea0ef4`, `b0d9737` e seguintes)
 ---
 ## 12. Documentação
 - [x] `docs/01-requisitos.md`
@@ -255,23 +264,25 @@
 | Itens da lista padrão    | `/cadastros/tipos-lista/[tipoListaId]/itens` | `/listas/[id]`                                |
 | Tela inicial             | `/` como Início                              | `/inicio` autenticado; `/` é a página pública |
 | Menu de cadastros        | Inclui Tipos de lista                        | Tipos de lista ficam em `/listas`             |
-| Barra inferior           | Cinco atalhos fixos                          | Cinco hoje; seis quando a aba Mercados entrar |
+| Barra inferior           | Cinco atalhos                                | Seis, com a aba Mercados entre Listas e Compras |
+| Cor do supermercado      | Não prevista no modelo                       | Campo `cor` com default `"verde"`             |
 ---
 ## 14. Próxima etapa recomendada
 1. Deploy na Vercel: `postinstall` com `prisma generate` e as variáveis `DATABASE_URL` e `AUTH_SECRET`.
 2. Teste real: instalar no celular e fazer uma compra completa em modo avião.
-3. Polir os quatro estados nas telas que ainda usam "Carregando..." cru: `/inicio`, `/listas`, `/listas/nova`, `/historico`.
+3. Polir os quatro estados nas telas que ainda usam "Carregando..." cru: `/inicio`, `/listas`, `/listas/nova`, `/mercados`, `/historico`.
 4. Atualizar RNF04 nos documentos para 50 dias, alinhando ao código.
 5. Decidir destino dos arquivos órfãos: `cookie-sessao.ts`, `codigo-convite.ts`, `codigo-convite.test.ts`, `usuarios/route.ts`.
 6. Avaliar `generateStaticParams` em `src/app/icons/[tamanho]/route.tsx` para o ícone sair do modo dinâmico.
+7. Conferir a largura da barra inferior com seis itens em telas estreitas.
 ---
 ## 15. Pendentes
 Limitações conhecidas, levantadas durante a implementação da cor do mercado. Nenhuma quebra o app hoje, mas ambas precisam ser resolvidas antes de considerar a sincronização de cadastros completa.
 
 - [ ] **Upload não marca cadastros como sincronizados** — `processarFilaSincronizacao` atualiza apenas `compras` e `fila_sincronizacao`. Mercado ou lista criados no aparelho permanecem com `estado_sincronizacao: "pendente"` indefinidamente, e `podeSobrescreverCadastro` só libera a escrita quando o estado é `"sincronizado"`. Efeito: o download pula esses registros para sempre, então uma alteração feita em outro dispositivo nunca desce para o aparelho que criou o cadastro. Caminhos possíveis: fila própria de cadastros, ou marcar como sincronizado após o upsert em `POST /api/compras`.
-- [ ] **Limite de caracteres divergente entre aparelho e servidor** — `supermercadoSchema` e `tipoListaSchema` usam `.max(40)`, enquanto `supermercadoSincronizadoSchema` e `tipoListaSincronizadoSchema` usam `.max(60)`. O servidor aceita mais do que o aparelho. Alinhar os dois lados, de preferência extraindo o limite para uma constante compartilhada.
-## 15.1 Correções abertas
-Correções pontuais de código, não limitações de arquitetura. São pequenas e independentes entre si.
+- [ ] **Limite de caracteres divergente entre aparelho e servidor** — `supermercadoSchema` e `tipoListaSchema` usam `.max(40)`, enquanto `supermercadoSincronizadoSchema` e `tipoTlistaSincronizadoSchema` usam `.max(60)`. O servidor aceita mais do que o aparelho. Alinhar os dois lados, de preferência extraindo o limite para uma constante compartilhada.
+## 15.1 Correções concluídas em 10/12/2026
+Registro do que foi corrigido, mantido para histórico.
 
-- [x] **`cor` no `update` do upsert de `tipos_lista`** — em `src/app/api/compras/route.ts`, o `update` de `transacao.tipoLista.upsert` grava `nome`, `ativo` e `atualizadoEm`, mas não `cor`. Efeito: editar a cor de uma lista já sincronizada não chega ao servidor, e o próximo download traz a cor antiga. Correção: acrescentar `cor: tipoLista.cor` no `update`.
-- [x] **`cor` nos `POST` de cadastro REST** — em `src/app/api/supermercados/route.ts` e `src/app/api/tipos-lista/route.ts`, o `create` grava `data: { id, usuarioId, nome: dados.data.nome }` e descarta a cor. Essas rotas não têm consumidor conhecido no app (que usa Dexie e `POST /api/compras`), mas ficam inconsistentes com o schema. Correção: `data: { id, usuarioId, nome: dados.data.nome, cor: dados.data.cor }`. As rotas `[id]` já estão certas por usarem `data: dados.data`.
+- [x] **`cor` no `update` do upsert de `tipos_lista`** — em `src/app/api/compras/route.ts`, o `update` de `transacao.tipoLista.upsert` passou a gravar `cor: tipoLista.cor`. Antes, editar a cor de uma lista já sincronizada não chegava ao servidor.
+- [x] **`cor` nos `POST` de cadastro REST** — em `src/app/api/supermercados/route.ts` e `src/app/api/tipos-lista/route.ts`, o `create` passou a gravar `data: { id, usuarioId, nome: dados.data.nome, cor: dados.data.cor }`. As rotas `[id]` já estavam corretas por usarem `data: dados.data`.

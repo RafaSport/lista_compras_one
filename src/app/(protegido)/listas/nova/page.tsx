@@ -2,6 +2,7 @@
 
 import { Campo } from "@/components/forms/campo";
 import { Formulario } from "@/components/forms/formulario";
+import { Erro, Esqueleto } from "@/components/states";
 import { Botao } from "@/components/ui/botao";
 import { SeletorCor } from "@/components/ui/seletor-cor";
 import { useEscritaTiposLista } from "@/hooks/use-escrita-tipos-lista";
@@ -20,17 +21,16 @@ export default function PaginaNovaLista() {
   const usuarioId = sessao?.user?.id ?? "";
 
   if (status === "loading") {
-    return <p className="text-muted-foreground text-sm">Carregando...</p>;
+    return <Esqueleto variante="cartao" quantidade={2} />;
   }
-
   if (status === "unauthenticated" || !usuarioId) {
     return (
-      <p className="text-muted-foreground text-sm">
-        Sessão não encontrada. Saia e entre novamente.
-      </p>
+      <Erro
+        titulo="Não foi possível abrir o formulário"
+        descricao="Sessão não encontrada. Saia e entre novamente."
+      />
     );
   }
-
   return <CarregarLista usuarioId={usuarioId} />;
 }
 
@@ -40,19 +40,20 @@ function CarregarLista({ usuarioId }: { usuarioId: string }) {
   const parametros = useSearchParams();
   const listaId = parametros.get("id");
   const editando = listaId !== null;
-
   const { dados: tiposLista, carregando } = useTiposLista(usuarioId);
   const listaAtual = editando ? (tiposLista.find((item) => item.id === listaId) ?? null) : null;
 
   if (editando && carregando) {
-    return <p className="text-muted-foreground text-sm">Carregando...</p>;
+    return <Esqueleto variante="cartao" quantidade={2} />;
   }
-
   if (editando && !listaAtual) {
     return (
       <div className="flex flex-col gap-3">
-        <p className="text-foreground text-sm font-medium">Lista não encontrada</p>
-        <Link href="/listas">
+        <Erro
+          titulo="Lista não encontrada"
+          descricao="A lista pode ter sido excluída em outro aparelho."
+        />
+        <Link href="/listas" className="self-center">
           <Botao variante="secundario" tamanho="sm">
             Voltar para listas
           </Botao>
@@ -60,7 +61,6 @@ function CarregarLista({ usuarioId }: { usuarioId: string }) {
       </div>
     );
   }
-
   // A key garante instância nova por lista. Sem ela, navegar de ?id=A para ?id=B
   // reaproveita o componente e o estado inicial nunca recalcula.
   return <FormularioLista key={listaId ?? "nova"} usuarioId={usuarioId} lista={listaAtual} />;

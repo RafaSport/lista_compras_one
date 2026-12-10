@@ -1,11 +1,12 @@
 "use client";
 
-import Link from "next/link";
-import { useSession } from "next-auth/react";
-import { useCompras } from "@/hooks/use-compras";
-import { useTiposLista } from "@/hooks/use-tipos-lista";
+import { Erro, Esqueleto } from "@/components/states";
 import { Botao } from "@/components/ui/botao";
 import { CardResumo } from "@/components/ui/card-resumo";
+import { useCompras } from "@/hooks/use-compras";
+import { useTiposLista } from "@/hooks/use-tipos-lista";
+import { useSession } from "next-auth/react";
+import Link from "next/link";
 
 // Tela de Início (RF06, RF07, RF18, RF22, RN10).
 // Tela inicial com cards de resumo e ações rápidas.
@@ -13,30 +14,41 @@ export default function PaginaInicio() {
   const { data: sessao, status } = useSession();
   const usuarioId = sessao?.user?.id ?? "";
 
-  // Enquanto a sessão não resolve, não chamamos os ganchos de dados.
   if (status === "loading") {
-    return <p className="text-muted-foreground text-sm">Carregando...</p>;
+    return <Esqueleto variante="cartao" quantidade={2} />;
   }
-
   if (status === "unauthenticated" || !usuarioId) {
     return (
-      <p className="text-muted-foreground text-sm">
-        Sessão não encontrada. Saia e entre novamente.
-      </p>
+      <Erro
+        titulo="Sessão não encontrada"
+        descricao="Saia e entre novamente para acessar o Início."
+      />
     );
   }
-
   return <ConteudoInicio usuarioId={usuarioId} />;
 }
 
 function ConteudoInicio({ usuarioId }: { usuarioId: string }) {
-  const { dados: compras, carregando } = useCompras(usuarioId);
-  const { dados: tiposLista, carregando: carregandoTipos } = useTiposLista(usuarioId);
+  const { dados: compras, carregando, erro } = useCompras(usuarioId);
+  const {
+    dados: tiposLista,
+    carregando: carregandoTipos,
+    erro: erroTipos,
+  } = useTiposLista(usuarioId);
 
   // Compras que ainda não foram finalizadas.
   const emAberto = compras.filter(
     (c) => c.situacao === "em_aberto" || c.situacao === "em_montagem",
   );
+
+  const erroGeral = erro ?? erroTipos ?? null;
+
+  if (erroGeral) {
+    return <Erro titulo="Não foi possível carregar o Início" descricao={erroGeral} />;
+  }
+  if (carregando || carregandoTipos) {
+    return <Esqueleto variante="cartao" quantidade={2} />;
+  }
 
   return (
     <div className="flex flex-col gap-5">
@@ -46,14 +58,14 @@ function ConteudoInicio({ usuarioId }: { usuarioId: string }) {
           href="/listas"
           rotulo="Listas criadas"
           valor={tiposLista.length}
-          carregando={carregandoTipos}
+          carregando={false}
           icone={<IconeLista />}
         />
         <CardResumo
           href="/compras"
           rotulo="Ativas"
           valor={emAberto.length}
-          carregando={carregando}
+          carregando={false}
           icone={<IconeSacola />}
         />
       </section>
@@ -63,12 +75,10 @@ function ConteudoInicio({ usuarioId }: { usuarioId: string }) {
         <h2 className="text-muted-foreground text-xs font-semibold tracking-wide uppercase">
           Ações rápidas
         </h2>
-
         <div className="flex gap-2">
           <Link href="/compras/nova" className="flex-1">
             <Botao className="w-full">Nova compra</Botao>
           </Link>
-
           <Link href="/listas/nova" className="flex-1">
             <Botao variante="secundario" className="w-full">
               Nova lista
