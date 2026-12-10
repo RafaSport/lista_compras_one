@@ -5,6 +5,7 @@ import { Formulario } from "@/components/forms/formulario";
 import { CabecalhoPublico } from "@/components/navegacao/cabecalho-publico";
 import { AvisoCentral, type Aviso } from "@/components/ui/aviso-central";
 import { Botao } from "@/components/ui/botao";
+import { gerarLogin } from "@/domain/gerar-login";
 import { cadastroSchema } from "@/schemas/senha";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -39,10 +40,7 @@ export default function PaginaCadastro() {
 
   // Prévia do login que será gerado. Fica como dica do campo Sobrenome,
   // em vez de um parágrafo próprio, para economizar uma linha na tela.
-  const loginPrevisto =
-    nome.trim() && sobrenome.trim()
-      ? `${nome.trim().toLowerCase()}.${sobrenome.trim().toLowerCase()}`
-      : "";
+  const loginPrevisto = nome.trim() && sobrenome.trim() ? gerarLogin(nome, sobrenome) : "";
 
   async function cadastrar(evento: React.FormEvent) {
     evento.preventDefault();

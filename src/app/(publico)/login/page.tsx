@@ -3,6 +3,7 @@
 import { Campo } from "@/components/forms/campo";
 import { Formulario } from "@/components/forms/formulario";
 import { CabecalhoPublico } from "@/components/navegacao/cabecalho-publico";
+import { Esqueleto } from "@/components/states";
 import { Botao } from "@/components/ui/botao";
 import { LinkTexto } from "@/components/ui/link-texto";
 import { gravarMarcadorSessao } from "@/local-db/sessao-local";
@@ -14,7 +15,7 @@ import { Suspense, useState } from "react";
 // useSearchParams exige Suspense no Next 16, por isso o formulário fica separado.
 export default function PaginaLogin() {
   return (
-    <Suspense fallback={<p className="text-muted-foreground text-sm">Carregando...</p>}>
+    <Suspense fallback={<Esqueleto variante="linha" quantidade={4} />}>
       <FormularioLogin />
     </Suspense>
   );
@@ -37,7 +38,7 @@ function FormularioLogin() {
     setEnviando(true);
 
     const resultado = await signIn("credentials", {
-      usuario,
+      usuario: usuario.trim(),
       senha,
       redirect: false,
     });
