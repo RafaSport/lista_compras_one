@@ -8,11 +8,11 @@ import { IconeLapis } from "@/components/ui/icone-lapis";
 import { IconeLixeira } from "@/components/ui/icone-lixeira";
 import { Lista } from "@/components/ui/lista";
 import { useContagemItensLista } from "@/hooks/use-contagem-itens-lista";
+import { useExclusao } from "@/hooks/use-exclusao";
 import { useTiposLista } from "@/hooks/use-tipos-lista";
 import { useUsuarioSessao } from "@/hooks/use-usuario-sessao";
 import type { TipoLista } from "@/types/banco-local";
 import Link from "next/link";
-import { useState } from "react";
 
 // Tela de listas criadas (tipos de lista).
 // Ordena alfabeticamente, mostra a data, a quantidade de itens e as ações.
@@ -36,22 +36,7 @@ export default function PaginaListas() {
 function ConteudoListas({ usuarioId }: { usuarioId: string }) {
   const { dados: tiposLista, carregando, erro, excluir } = useTiposLista(usuarioId);
   const { dados: contagens, carregando: carregandoContagem } = useContagemItensLista(usuarioId);
-  const [listaParaExcluir, definirListaParaExcluir] = useState<{
-    id: string;
-    nome: string;
-  } | null>(null);
-  const [excluindo, definirExcluindo] = useState(false);
-
-  async function confirmarExclusao() {
-    if (!listaParaExcluir) return;
-    definirExcluindo(true);
-    try {
-      await excluir({ id: listaParaExcluir.id });
-      definirListaParaExcluir(null);
-    } finally {
-      definirExcluindo(false);
-    }
-  }
+  const exclusao = useExclusao({ executar: (id) => excluir({ id }) });
 
   return (
     <div className="flex flex-col gap-4">
@@ -114,7 +99,7 @@ function ConteudoListas({ usuarioId }: { usuarioId: string }) {
                 </Link>
                 <Botao
                   variante="fantasma"
-                  onClick={() => definirListaParaExcluir({ id: lista.id, nome: lista.nome })}
+                  onClick={() => exclusao.pedir({ id: lista.id, nome: lista.nome })}
                   aria-label={`Excluir ${lista.nome}`}
                   className="text-muted-foreground hover:text-destructive relative z-10 size-11 p-0"
                 >
@@ -127,17 +112,17 @@ function ConteudoListas({ usuarioId }: { usuarioId: string }) {
       )}
 
       <Dialogo
-        aberto={listaParaExcluir !== null}
-        aoFechar={() => definirListaParaExcluir(null)}
+        aberto={exclusao.alvo !== null}
+        aoFechar={exclusao.cancelar}
         titulo="Excluir lista"
         descricao={
-          listaParaExcluir
-            ? `Excluir "${listaParaExcluir.nome}"? Se houver compras com esta lista, ela será desativada em vez de apagada.`
+          exclusao.alvo
+            ? `Excluir "${exclusao.alvo.nome}"? Se houver compras com esta lista, ela será desativada em vez de apagada.`
             : undefined
         }
         textoConfirmar="Excluir"
-        aoConfirmar={confirmarExclusao}
-        carregando={excluindo}
+        aoConfirmar={exclusao.confirmar}
+        carregando={exclusao.excluindo}
         varianteConfirmar="perigo"
       />
     </div>

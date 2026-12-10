@@ -7,11 +7,11 @@ import { Dialogo } from "@/components/ui/dialogo";
 import { IconeLapis } from "@/components/ui/icone-lapis";
 import { IconeLixeira } from "@/components/ui/icone-lixeira";
 import { Lista } from "@/components/ui/lista";
+import { useExclusao } from "@/hooks/use-exclusao";
 import { useSupermercados } from "@/hooks/use-supermercados";
 import { useUsuarioSessao } from "@/hooks/use-usuario-sessao";
 import type { Supermercado } from "@/types/banco-local";
 import Link from "next/link";
-import { useState } from "react";
 
 // Tela de mercados cadastrados (supermercados).
 // Ordena alfabeticamente e concentra as ações de editar e excluir.
@@ -34,22 +34,7 @@ export default function PaginaMercados() {
 
 function ConteudoMercados({ usuarioId }: { usuarioId: string }) {
   const { dados: mercados, carregando, erro, excluir } = useSupermercados(usuarioId);
-  const [mercadoParaExcluir, definirMercadoParaExcluir] = useState<{
-    id: string;
-    nome: string;
-  } | null>(null);
-  const [excluindo, definirExcluindo] = useState(false);
-
-  async function confirmarExclusao() {
-    if (!mercadoParaExcluir) return;
-    definirExcluindo(true);
-    try {
-      await excluir({ id: mercadoParaExcluir.id });
-      definirMercadoParaExcluir(null);
-    } finally {
-      definirExcluindo(false);
-    }
-  }
+  const exclusao = useExclusao({ executar: (id) => excluir({ id }) });
 
   return (
     <div className="flex flex-col gap-4">
@@ -103,7 +88,7 @@ function ConteudoMercados({ usuarioId }: { usuarioId: string }) {
               </Link>
               <Botao
                 variante="fantasma"
-                onClick={() => definirMercadoParaExcluir({ id: mercado.id, nome: mercado.nome })}
+                onClick={() => exclusao.pedir({ id: mercado.id, nome: mercado.nome })}
                 aria-label={`Excluir ${mercado.nome}`}
                 className="text-muted-foreground hover:text-destructive relative z-10 size-11 p-0"
               >
@@ -115,17 +100,17 @@ function ConteudoMercados({ usuarioId }: { usuarioId: string }) {
       )}
 
       <Dialogo
-        aberto={mercadoParaExcluir !== null}
-        aoFechar={() => definirMercadoParaExcluir(null)}
+        aberto={exclusao.alvo !== null}
+        aoFechar={exclusao.cancelar}
         titulo="Excluir mercado"
         descricao={
-          mercadoParaExcluir
-            ? `Excluir "${mercadoParaExcluir.nome}"? Se houver compras neste mercado, ele será desativado em vez de apagado.`
+          exclusao.alvo
+            ? `Excluir "${exclusao.alvo.nome}"? Se houver compras neste mercado, ele será desativado em vez de apagado.`
             : undefined
         }
         textoConfirmar="Excluir"
-        aoConfirmar={confirmarExclusao}
-        carregando={excluindo}
+        aoConfirmar={exclusao.confirmar}
+        carregando={exclusao.excluindo}
         varianteConfirmar="perigo"
       />
     </div>

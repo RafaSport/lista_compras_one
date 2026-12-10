@@ -8,13 +8,13 @@ import { Botao } from "@/components/ui/botao";
 import { BotaoVoltar } from "@/components/ui/botao-voltar";
 import { Dialogo } from "@/components/ui/dialogo";
 import { Lista } from "@/components/ui/lista";
+import { useExclusao } from "@/hooks/use-exclusao";
 import { useItensLista } from "@/hooks/use-itens-lista";
 import { useProdutos } from "@/hooks/use-produtos";
 import { useTiposLista } from "@/hooks/use-tipos-lista";
 import { useUsuarioSessao } from "@/hooks/use-usuario-sessao";
 import { mensagemDeErro } from "@/local-db/erros";
 import type { ItemLista } from "@/types/banco-local";
-import { useSession } from "next-auth/react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
@@ -45,42 +45,25 @@ function ConteudoLista({ usuarioId, tipoListaId }: { usuarioId: string; tipoList
   const { dados: tipos, carregando: carregandoTipos } = useTiposLista(usuarioId);
   const { dados: itens, carregando, erro, excluir } = useItensLista(usuarioId, tipoListaId);
   const { dados: produtos } = useProdutos(usuarioId);
-
-  const [itemParaExcluir, definirItemParaExcluir] = useState<{
-    id: string;
-    nome: string;
-  } | null>(null);
-  const [excluindo, definirExcluindo] = useState(false);
   const [aviso, definirAviso] = useState<Aviso | null>(null);
 
-  const lista = tipos.find((tipo) => tipo.id === tipoListaId);
+  const exclusao = useExclusao({
+    executar: (id) => excluir({ id }),
+    aoFalhar: (causa) =>
+      definirAviso({
+        texto: mensagemDeErro(causa, "Não foi possível excluir o item."),
+        chave: Date.now(),
+      }),
+  });
 
+  const lista = tipos.find((tipo) => tipo.id === tipoListaId);
   // ItemLista guarda apenas produto_id; o nome vem da tabela de produtos.
   const nomesPorProduto = new Map(produtos.map((produto) => [produto.id, produto.nome]));
   const nomeDoProduto = (produtoId: string) => nomesPorProduto.get(produtoId) ?? "Produto removido";
 
-  async function confirmarExclusao() {
-    if (!itemParaExcluir) return;
-
-    definirExcluindo(true);
-    try {
-      await excluir({ id: itemParaExcluir.id });
-      definirItemParaExcluir(null);
-    } catch (causa) {
-      definirItemParaExcluir(null);
-      definirAviso({
-        texto: mensagemDeErro(causa, "Não foi possível excluir o item."),
-        chave: Date.now(),
-      });
-    } finally {
-      definirExcluindo(false);
-    }
-  }
-
   if (carregandoTipos) {
     return <Esqueleto variante="lista" quantidade={4} />;
   }
-
   if (!lista) {
     return (
       <div className="flex flex-col gap-4">
@@ -92,14 +75,12 @@ function ConteudoLista({ usuarioId, tipoListaId }: { usuarioId: string; tipoList
       </div>
     );
   }
-
   const quantidade = itens.length;
 
   return (
     <div className="flex flex-col gap-4">
       <div className="flex items-center gap-2">
         <BotaoVoltar destino="/listas" rotulo="Voltar para Minhas Listas" />
-
         <div className="flex min-w-0 flex-1 items-center justify-center gap-2">
           <AvatarLetra nome={lista.nome} cor={lista.cor ?? "verde"} />
           <div className="min-w-0">
@@ -109,16 +90,13 @@ function ConteudoLista({ usuarioId, tipoListaId }: { usuarioId: string; tipoList
             </p>
           </div>
         </div>
-
         <Link href={`/listas/${tipoListaId}/novo`} aria-label={`Adicionar item em ${lista.nome}`}>
           <Botao tamanho="sm">+ Novo</Botao>
         </Link>
       </div>
 
       {erro && <Erro descricao={erro} />}
-
       {!erro && carregando && <Esqueleto variante="cartao" quantidade={3} />}
-
       {!erro && !carregando && (
         <Lista<ItemLista>
           itens={itens}
@@ -139,7 +117,7 @@ function ConteudoLista({ usuarioId, tipoListaId }: { usuarioId: string; tipoList
                 quantidade={`${item.quantidade_padrao} ${item.unidade_padrao}`}
                 detalhe={item.observacao ?? item.marca}
                 hrefEdicao={`/listas/${tipoListaId}/novo?id=${item.id}`}
-                aoExcluir={() => definirItemParaExcluir({ id: item.id, nome })}
+                aoExcluir={() => exclusao.pedir({ id: item.id, nome })}
               />
             );
           }}
@@ -147,13 +125,13 @@ function ConteudoLista({ usuarioId, tipoListaId }: { usuarioId: string; tipoList
       )}
 
       <Dialogo
-        aberto={itemParaExcluir !== null}
-        aoFechar={() => definirItemParaExcluir(null)}
+        aberto={exclusao.alvo !== null}
+        aoFechar={exclusao.cancelar}
         titulo="Excluir item"
-        descricao={itemParaExcluir ? `Excluir "${itemParaExcluir.nome}" desta lista?` : undefined}
+        descricao={exclusao.alvo ? `Excluir "${exclusao.alvo.nome}" desta lista?` : undefined}
         textoConfirmar="Excluir"
-        aoConfirmar={confirmarExclusao}
-        carregando={excluindo}
+        aoConfirmar={exclusao.confirmar}
+        carregando={exclusao.excluindo}
         varianteConfirmar="perigo"
       />
 
