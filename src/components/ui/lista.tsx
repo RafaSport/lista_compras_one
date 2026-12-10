@@ -1,7 +1,8 @@
 "use client";
 
-import type { ReactNode } from "react";
 import { cn } from "@/app/lib/utilitarios";
+import { compararTexto } from "@/domain/ordenacao";
+import type { ReactNode } from "react";
 
 type Ordenacao = "alfabetica" | "data";
 
@@ -19,9 +20,6 @@ type Props<T> = {
   className?: string;
   classNameItem?: string;
 };
-
-// Comparador alfabético em pt-BR: ignora acentos e maiúsculas.
-const colador = new Intl.Collator("pt-BR", { sensitivity: "base", numeric: true });
 
 function paraData(valor: Date | string): number {
   const data = valor instanceof Date ? valor : new Date(valor);
@@ -52,9 +50,8 @@ export function Lista<T>({
       if (!chaveData) return 0;
       return paraData(chaveData(b)) - paraData(chaveData(a));
     }
-
     if (!chaveTexto) return 0;
-    return colador.compare(chaveTexto(a), chaveTexto(b));
+    return compararTexto(chaveTexto(a), chaveTexto(b));
   });
 
   return (
