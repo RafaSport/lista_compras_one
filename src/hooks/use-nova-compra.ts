@@ -1,19 +1,13 @@
 "use client";
+
 /**
  * Estado e regras da tela de nova compra: escolher mercado, escolher lista e criar.
- * A tela apenas desenha.
+ * A tela apenas desenha. Cadastro e exclusão de mercado ficam na aba Mercados.
  */
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-
-import {
-  nomeDeMercadoValido,
-  podeCriarCompra,
-  podeEscolherLista,
-  type PassoNovaCompra,
-} from "../domain/nova-compra";
+import { podeCriarCompra, podeEscolherLista, type PassoNovaCompra } from "../domain/nova-compra";
 import { mensagemDeErro } from "../local-db/erros";
-import type { Supermercado } from "../types/banco-local";
 import { useCompras } from "./use-compras";
 import { useContagemItensLista } from "./use-contagem-itens-lista";
 import { useEstadoInicial } from "./use-estado-inicial";
@@ -25,7 +19,6 @@ type VarianteAviso = "erro" | "sucesso";
 
 export function useNovaCompra(usuarioId: string) {
   const router = useRouter();
-
   const mercados = useSupermercados(usuarioId);
   const listas = useTiposLista(usuarioId);
   const contagens = useContagemItensLista(usuarioId);
@@ -34,14 +27,6 @@ export function useNovaCompra(usuarioId: string) {
   const [passo, definirPasso] = useState<PassoNovaCompra>("mercado");
   const [mercadoId, definirMercadoId] = useState<string | null>(null);
   const [tipoListaId, definirTipoListaId] = useState<string | null>(null);
-
-  const [novoMercadoAberto, definirNovoMercadoAberto] = useState(false);
-  const [nomeNovoMercado, definirNomeNovoMercado] = useState("");
-  const [salvandoMercado, definirSalvandoMercado] = useState(false);
-
-  const [mercadoParaExcluir, definirMercadoParaExcluir] = useState<Supermercado | null>(null);
-  const [excluindoMercado, definirExcluindoMercado] = useState(false);
-
   const [criando, definirCriando] = useState(false);
   const [aviso, definirAviso] = useState<Aviso | null>(null);
   const [varianteAviso, definirVarianteAviso] = useState<VarianteAviso>("erro");
@@ -61,11 +46,6 @@ export function useNovaCompra(usuarioId: string) {
     definirPasso("mercado");
     definirMercadoId(null);
     definirTipoListaId(null);
-    definirNovoMercadoAberto(false);
-    definirNomeNovoMercado("");
-    definirSalvandoMercado(false);
-    definirMercadoParaExcluir(null);
-    definirExcluindoMercado(false);
     definirCriando(false);
     definirAviso(null);
   });
@@ -87,68 +67,9 @@ export function useNovaCompra(usuarioId: string) {
     definirPasso("mercado");
   }
 
-  function abrirNovoMercado() {
-    definirNomeNovoMercado("");
-    definirNovoMercadoAberto(true);
-  }
-
-  function fecharNovoMercado() {
-    if (salvandoMercado) return;
-    definirNovoMercadoAberto(false);
-  }
-
-  async function adicionarMercado() {
-    if (!nomeDeMercadoValido(nomeNovoMercado) || salvandoMercado) return;
-
-    definirSalvandoMercado(true);
-    try {
-      const criado = await mercados.criar({ nome: nomeNovoMercado.trim() });
-      definirNovoMercadoAberto(false);
-      definirNomeNovoMercado("");
-      // Já entra selecionado: o usuário criou justamente para usar agora.
-      definirMercadoId(criado.id);
-      mostrarAviso("Supermercado adicionado.", "sucesso");
-    } catch (causa) {
-      // O diálogo continua aberto com o nome digitado, para tentar de novo.
-      mostrarAviso(mensagemDeErro(causa, "Não foi possível adicionar o supermercado."), "erro");
-    } finally {
-      definirSalvandoMercado(false);
-    }
-  }
-
-  function pedirExclusao(mercado: Supermercado) {
-    definirMercadoParaExcluir(mercado);
-  }
-
-  function cancelarExclusao() {
-    if (excluindoMercado) return;
-    definirMercadoParaExcluir(null);
-  }
-
-  async function confirmarExclusao() {
-    if (!mercadoParaExcluir) return;
-
-    definirExcluindoMercado(true);
-    try {
-      await mercados.excluir({ id: mercadoParaExcluir.id });
-      if (mercadoId === mercadoParaExcluir.id) {
-        definirMercadoId(null);
-        definirTipoListaId(null);
-        definirPasso("mercado");
-      }
-      definirMercadoParaExcluir(null);
-    } catch (causa) {
-      definirMercadoParaExcluir(null);
-      mostrarAviso(mensagemDeErro(causa, "Não foi possível excluir o supermercado."), "erro");
-    } finally {
-      definirExcluindoMercado(false);
-    }
-  }
-
   async function criarCompra() {
     if (!podeCriarCompra(mercadoId, tipoListaId) || criando) return;
     if (!mercadoId || !tipoListaId) return;
-
     definirCriando(true);
     try {
       await compras.criar({ supermercadoId: mercadoId, tipoListaId });
@@ -178,18 +99,6 @@ export function useNovaCompra(usuarioId: string) {
     avancar,
     voltarParaMercados,
     criarCompra,
-    novoMercadoAberto,
-    nomeNovoMercado,
-    definirNomeNovoMercado,
-    salvandoMercado,
-    abrirNovoMercado,
-    fecharNovoMercado,
-    adicionarMercado,
-    mercadoParaExcluir,
-    pedirExclusao,
-    cancelarExclusao,
-    confirmarExclusao,
-    excluindoMercado,
     aviso,
     varianteAviso,
     fecharAviso: () => definirAviso(null),
