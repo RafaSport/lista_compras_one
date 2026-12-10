@@ -11,6 +11,7 @@ import { Lista } from "@/components/ui/lista";
 import { useItensLista } from "@/hooks/use-itens-lista";
 import { useProdutos } from "@/hooks/use-produtos";
 import { useTiposLista } from "@/hooks/use-tipos-lista";
+import { useUsuarioSessao } from "@/hooks/use-usuario-sessao";
 import { mensagemDeErro } from "@/local-db/erros";
 import type { ItemLista } from "@/types/banco-local";
 import { useSession } from "next-auth/react";
@@ -22,16 +23,14 @@ import { useState } from "react";
 // Cabeçalho no padrão: voltar à esquerda, avatar com nome e contagem ao centro,
 // ação de novo item à direita. Cada item traz editar e excluir.
 export default function PaginaItensLista() {
-  const { data: sessao, status } = useSession();
-  const usuarioId = sessao?.user?.id ?? "";
+  const { usuarioId, carregando, semSessao } = useUsuarioSessao();
   const parametros = useParams<{ id: string }>();
   const tipoListaId = typeof parametros?.id === "string" ? parametros.id : "";
 
-  if (status === "loading") {
+  if (carregando) {
     return <Esqueleto variante="lista" quantidade={4} />;
   }
-
-  if (status === "unauthenticated" || !usuarioId || !tipoListaId) {
+  if (semSessao || !tipoListaId) {
     return (
       <Erro
         titulo="Não foi possível abrir a lista"
@@ -39,7 +38,6 @@ export default function PaginaItensLista() {
       />
     );
   }
-
   return <ConteudoLista usuarioId={usuarioId} tipoListaId={tipoListaId} />;
 }
 

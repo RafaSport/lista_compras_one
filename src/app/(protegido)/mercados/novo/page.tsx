@@ -2,13 +2,14 @@
 
 import { Campo } from "@/components/forms/campo";
 import { Formulario } from "@/components/forms/formulario";
+import { Erro, Esqueleto } from "@/components/states";
 import { Botao } from "@/components/ui/botao";
 import { SeletorCor } from "@/components/ui/seletor-cor";
 import { useEscritaSupermercados } from "@/hooks/use-escrita-supermercados";
 import { useSupermercados } from "@/hooks/use-supermercados";
+import { useUsuarioSessao } from "@/hooks/use-usuario-sessao";
 import { supermercadoSchema } from "@/schemas/cadastros";
 import type { CorLista, Supermercado } from "@/types/banco-local";
-import { useSession } from "next-auth/react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
@@ -16,17 +17,17 @@ import { useState } from "react";
 // Tela de criação e edição de mercado.
 // Com ?id=<mercadoId> na URL, o formulário entra em modo de edição.
 export default function PaginaNovoMercado() {
-  const { data: sessao, status } = useSession();
-  const usuarioId = sessao?.user?.id ?? "";
+  const { usuarioId, carregando, semSessao } = useUsuarioSessao();
 
-  if (status === "loading") {
-    return <p className="text-muted-foreground text-sm">Carregando...</p>;
+  if (carregando) {
+    return <Esqueleto variante="cartao" quantidade={2} />;
   }
-  if (status === "unauthenticated" || !usuarioId) {
+  if (semSessao) {
     return (
-      <p className="text-muted-foreground text-sm">
-        Sessão não encontrada. Saia e entre novamente.
-      </p>
+      <Erro
+        titulo="Não foi possível abrir o formulário"
+        descricao="Sessão não encontrada. Saia e entre novamente."
+      />
     );
   }
   return <CarregarMercado usuarioId={usuarioId} />;
@@ -42,13 +43,16 @@ function CarregarMercado({ usuarioId }: { usuarioId: string }) {
   const mercadoAtual = editando ? (mercados.find((item) => item.id === mercadoId) ?? null) : null;
 
   if (editando && carregando) {
-    return <p className="text-muted-foreground text-sm">Carregando...</p>;
+    return <Esqueleto variante="cartao" quantidade={2} />;
   }
   if (editando && !mercadoAtual) {
     return (
       <div className="flex flex-col gap-3">
-        <p className="text-foreground text-sm font-medium">Mercado não encontrado</p>
-        <Link href="/mercados">
+        <Erro
+          titulo="Mercado não encontrado"
+          descricao="O mercado pode ter sido excluído em outro aparelho."
+        />
+        <Link href="/mercados" className="self-center">
           <Botao variante="secundario" tamanho="sm">
             Voltar para mercados
           </Botao>

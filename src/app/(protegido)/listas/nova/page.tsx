@@ -7,9 +7,9 @@ import { Botao } from "@/components/ui/botao";
 import { SeletorCor } from "@/components/ui/seletor-cor";
 import { useEscritaTiposLista } from "@/hooks/use-escrita-tipos-lista";
 import { useTiposLista } from "@/hooks/use-tipos-lista";
+import { useUsuarioSessao } from "@/hooks/use-usuario-sessao";
 import { tipoListaSchema } from "@/schemas/cadastros";
 import type { CorLista, TipoLista } from "@/types/banco-local";
-import { useSession } from "next-auth/react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
@@ -17,13 +17,12 @@ import { useState } from "react";
 // Tela de criação e edição de lista.
 // Com ?id=<listaId> na URL, o formulário entra em modo de edição.
 export default function PaginaNovaLista() {
-  const { data: sessao, status } = useSession();
-  const usuarioId = sessao?.user?.id ?? "";
+  const { usuarioId, carregando, semSessao } = useUsuarioSessao();
 
-  if (status === "loading") {
+  if (carregando) {
     return <Esqueleto variante="cartao" quantidade={2} />;
   }
-  if (status === "unauthenticated" || !usuarioId) {
+  if (semSessao) {
     return (
       <Erro
         titulo="Não foi possível abrir o formulário"

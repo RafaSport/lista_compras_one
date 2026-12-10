@@ -9,21 +9,20 @@ import { IconeLixeira } from "@/components/ui/icone-lixeira";
 import { Lista } from "@/components/ui/lista";
 import { useContagemItensLista } from "@/hooks/use-contagem-itens-lista";
 import { useTiposLista } from "@/hooks/use-tipos-lista";
+import { useUsuarioSessao } from "@/hooks/use-usuario-sessao";
 import type { TipoLista } from "@/types/banco-local";
-import { useSession } from "next-auth/react";
 import Link from "next/link";
 import { useState } from "react";
 
 // Tela de listas criadas (tipos de lista).
 // Ordena alfabeticamente, mostra a data, a quantidade de itens e as ações.
 export default function PaginaListas() {
-  const { data: sessao, status } = useSession();
-  const usuarioId = sessao?.user?.id ?? "";
+  const { usuarioId, carregando, semSessao } = useUsuarioSessao();
 
-  if (status === "loading") {
+  if (carregando) {
     return <Esqueleto variante="cartao" quantidade={3} />;
   }
-  if (status === "unauthenticated" || !usuarioId) {
+  if (semSessao) {
     return (
       <Erro
         titulo="Não foi possível abrir as listas"

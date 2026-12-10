@@ -3,21 +3,19 @@
 import { Erro, Esqueleto } from "@/components/states";
 import { Botao } from "@/components/ui/botao";
 import { CardResumo } from "@/components/ui/card-resumo";
+import { estaAtiva } from "@/domain/situacao-compra";
 import { useCompras } from "@/hooks/use-compras";
 import { useTiposLista } from "@/hooks/use-tipos-lista";
-import { useSession } from "next-auth/react";
+import { useUsuarioSessao } from "@/hooks/use-usuario-sessao";
 import Link from "next/link";
 
 // Tela de Início (RF06, RF07, RF18, RF22, RN10).
 // Tela inicial com cards de resumo e ações rápidas.
 export default function PaginaInicio() {
-  const { data: sessao, status } = useSession();
-  const usuarioId = sessao?.user?.id ?? "";
+  const { usuarioId, carregando, semSessao } = useUsuarioSessao();
 
-  if (status === "loading") {
-    return <Esqueleto variante="cartao" quantidade={2} />;
-  }
-  if (status === "unauthenticated" || !usuarioId) {
+  if (carregando) return <Esqueleto variante="cartao" quantidade={2} />;
+  if (semSessao) {
     return (
       <Erro
         titulo="Sessão não encontrada"
@@ -37,9 +35,7 @@ function ConteudoInicio({ usuarioId }: { usuarioId: string }) {
   } = useTiposLista(usuarioId);
 
   // Compras que ainda não foram finalizadas.
-  const emAberto = compras.filter(
-    (c) => c.situacao === "em_aberto" || c.situacao === "em_montagem",
-  );
+  const emAberto = compras.filter((c) => estaAtiva(c.situacao));
 
   const erroGeral = erro ?? erroTipos ?? null;
 

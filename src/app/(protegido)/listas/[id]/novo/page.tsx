@@ -2,7 +2,7 @@
 
 import { FormularioItem } from "@/components/forms/formulario-item";
 import { Erro, Esqueleto } from "@/components/states";
-import { useSession } from "next-auth/react";
+import { useUsuarioSessao } from "@/hooks/use-usuario-sessao";
 import { useParams, useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 
@@ -18,19 +18,16 @@ export default function PaginaNovoItem() {
 }
 
 function ConteudoNovoItem() {
-  const { data: sessao, status } = useSession();
+  const { usuarioId, carregando, semSessao } = useUsuarioSessao();
   const parametros = useParams<{ id: string }>();
   const busca = useSearchParams();
-
-  const usuarioId = sessao?.user?.id ?? "";
   const tipoListaId = typeof parametros?.id === "string" ? parametros.id : "";
   const itemId = busca.get("id") ?? undefined;
 
-  if (status === "loading") {
+  if (carregando) {
     return <Esqueleto variante="linha" quantidade={4} />;
   }
-
-  if (status === "unauthenticated" || !usuarioId || !tipoListaId) {
+  if (semSessao || !tipoListaId) {
     return (
       <Erro
         titulo="Não foi possível abrir o formulário"
@@ -38,6 +35,5 @@ function ConteudoNovoItem() {
       />
     );
   }
-
   return <FormularioItem usuarioId={usuarioId} tipoListaId={tipoListaId} itemId={itemId} />;
 }

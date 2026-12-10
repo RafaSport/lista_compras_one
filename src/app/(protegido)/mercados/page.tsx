@@ -8,21 +8,20 @@ import { IconeLapis } from "@/components/ui/icone-lapis";
 import { IconeLixeira } from "@/components/ui/icone-lixeira";
 import { Lista } from "@/components/ui/lista";
 import { useSupermercados } from "@/hooks/use-supermercados";
+import { useUsuarioSessao } from "@/hooks/use-usuario-sessao";
 import type { Supermercado } from "@/types/banco-local";
-import { useSession } from "next-auth/react";
 import Link from "next/link";
 import { useState } from "react";
 
 // Tela de mercados cadastrados (supermercados).
 // Ordena alfabeticamente e concentra as ações de editar e excluir.
 export default function PaginaMercados() {
-  const { data: sessao, status } = useSession();
-  const usuarioId = sessao?.user?.id ?? "";
+  const { usuarioId, carregando, semSessao } = useUsuarioSessao();
 
-  if (status === "loading") {
+  if (carregando) {
     return <Esqueleto variante="cartao" quantidade={3} />;
   }
-  if (status === "unauthenticated" || !usuarioId) {
+  if (semSessao) {
     return (
       <Erro
         titulo="Não foi possível abrir os mercados"
