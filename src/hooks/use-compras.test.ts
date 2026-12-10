@@ -57,7 +57,7 @@ describe("useCompras", () => {
     expect(result.current.compra).toBeNull();
     expect(result.current.carregando).toBe(false);
     await expect(result.current.criar({ supermercadoId, tipoListaId })).rejects.toThrow(
-      "Sessão ainda não carregada.",
+      "Identificador de usuário inválido.",
     );
   });
 
