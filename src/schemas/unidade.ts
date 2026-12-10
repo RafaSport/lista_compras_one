@@ -1,39 +1,32 @@
 import { z } from "zod";
+import {
+  TIPOS_MEDIDA,
+  UNIDADE_BASE_POR_TIPO,
+  UNIDADES,
+  UNIDADES_POR_TIPO,
+  type TipoMedida,
+  type Unidade,
+  type UnidadeBase,
+} from "../domain/unidade";
 
-export const unidadeSchema = z.enum(["L", "ml", "kg", "g", "un"], {
-  error: "Unidade inválida.",
-});
+export const unidadeSchema = z.enum(UNIDADES, { error: "Unidade inválida." });
 
-export const tipoMedidaSchema = z.enum(["volume", "peso", "unidade"], {
-  error: "Tipo de medida inválido.",
-});
+export const tipoMedidaSchema = z.enum(TIPOS_MEDIDA, { error: "Tipo de medida inválido." });
 
 export const unidadeBaseSchema = z.enum(["L", "kg", "un"], {
   error: "Unidade base inválida.",
 });
 
 // Correspondência entre tipo de medida e unidades aceitas (doc 03, seção 3).
-const UNIDADES_POR_TIPO = {
-  volume: ["L", "ml"],
-  peso: ["kg", "g"],
-  unidade: ["un"],
-} as const;
-
-export function unidadeCompativel(
-  tipoMedida: keyof typeof UNIDADES_POR_TIPO,
-  unidade: string,
-): boolean {
+export function unidadeCompativel(tipoMedida: TipoMedida, unidade: string): boolean {
   return (UNIDADES_POR_TIPO[tipoMedida] as readonly string[]).includes(unidade);
 }
 
-export function unidadeBaseDoTipo(tipoMedida: keyof typeof UNIDADES_POR_TIPO): "L" | "kg" | "un" {
-  const mapa = { volume: "L", peso: "kg", unidade: "un" } as const;
-  return mapa[tipoMedida];
+export function unidadeBaseDoTipo(tipoMedida: TipoMedida): UnidadeBase {
+  return UNIDADE_BASE_POR_TIPO[tipoMedida];
 }
 
 /** Unidades aceitas para um tipo de medida, na ordem de exibição. */
-export function unidadesDoTipo(
-  tipoMedida: keyof typeof UNIDADES_POR_TIPO,
-): readonly ("L" | "ml" | "kg" | "g" | "un")[] {
+export function unidadesDoTipo(tipoMedida: TipoMedida): readonly Unidade[] {
   return UNIDADES_POR_TIPO[tipoMedida];
 }

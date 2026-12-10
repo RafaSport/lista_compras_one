@@ -1,5 +1,6 @@
 /** Agregações da tela de Estatísticas: totais por mês, por lista e por mercado. */
 import type { Compra } from "../types/banco-local";
+import { calcularValorMedio } from "./calcular-ultimo-e-media";
 
 export type GastoPorMes = {
   /** Formato "2026-12". */
@@ -101,7 +102,7 @@ export function calcularEstatisticas(compras: Compra[]): Estatisticas {
   return {
     total,
     quantidade,
-    ticketMedio: quantidade === 0 ? null : Math.round(total / quantidade),
+    ticketMedio: calcularValorMedio(total, quantidade),
     porMes: [...meses.values()].sort((a, b) => a.mes.localeCompare(b.mes)),
     porLista: [...listas.values()].sort(porValorTotalDesc),
     porMercado: [...mercados.values()].sort(porValorTotalDesc),

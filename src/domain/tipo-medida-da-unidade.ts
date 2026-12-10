@@ -1,16 +1,7 @@
 /** Regras puras do cadastro de item padrão da lista. */
-import type { ItemLista } from "../types/banco-local";
+import { TIPO_POR_UNIDADE, type TipoMedida, type Unidade } from "./unidade";
 
-type Unidade = ItemLista["unidade_padrao"];
-type TipoMedida = "volume" | "peso" | "unidade";
-
-const TIPO_POR_UNIDADE: Record<Unidade, TipoMedida> = {
-  L: "volume",
-  ml: "volume",
-  kg: "peso",
-  g: "peso",
-  un: "unidade",
-};
+export type { TipoMedida, Unidade } from "./unidade";
 
 // O item guarda apenas a unidade, mas o produto exige um tipo de medida.
 // A unidade escolhida é que define esse tipo.

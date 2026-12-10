@@ -7,6 +7,14 @@ export interface ItemHistorico {
   compradoEm: Date;
 }
 
+export interface ResumoHistorico {
+  ultimoValor: number;
+  /** Data do item mais recente, para gravar em ultima_compra_em. */
+  ultimaCompraEm: Date;
+  soma: number;
+  quantidade: number;
+}
+
 export interface UltimoEMedia {
   ultimoValor: number;
   valorMedio: number;
@@ -15,8 +23,24 @@ export interface UltimoEMedia {
 /** Calcula a média simples em centavos a partir da soma e da quantidade. */
 export function calcularValorMedio(soma: number, quantidade: number): number | null {
   if (quantidade <= 0) return null;
-
   return Math.round(soma / quantidade);
+}
+
+/**
+ * Extrai último valor, data do último, soma e quantidade de um histórico.
+ * Fonte única do "item mais recente" e da soma de preços.
+ */
+export function resumirHistorico(itens: ItemHistorico[]): ResumoHistorico | null {
+  if (itens.length === 0) return null;
+  const maisRecente = itens.reduce((atual, item) =>
+    item.compradoEm.getTime() > atual.compradoEm.getTime() ? item : atual,
+  );
+  return {
+    ultimoValor: maisRecente.precoUnidadeBase,
+    ultimaCompraEm: maisRecente.compradoEm,
+    soma: itens.reduce((total, item) => total + item.precoUnidadeBase, 0),
+    quantidade: itens.length,
+  };
 }
 
 /**
@@ -28,18 +52,9 @@ export function calcularValorMedio(soma: number, quantidade: number): number | n
  * Retorna null quando não há histórico.
  */
 export function calcularUltimoEMedia(itens: ItemHistorico[]): UltimoEMedia | null {
-  if (itens.length === 0) {
-    return null;
-  }
-
-  const maisRecente = itens.reduce((atual, item) =>
-    item.compradoEm.getTime() > atual.compradoEm.getTime() ? item : atual,
-  );
-
-  const soma = itens.reduce((total, item) => total + item.precoUnidadeBase, 0);
-
-  const valorMedio = calcularValorMedio(soma, itens.length);
+  const resumo = resumirHistorico(itens);
+  if (resumo === null) return null;
+  const valorMedio = calcularValorMedio(resumo.soma, resumo.quantidade);
   if (valorMedio === null) return null;
-
-  return { ultimoValor: maisRecente.precoUnidadeBase, valorMedio };
+  return { ultimoValor: resumo.ultimoValor, valorMedio };
 }
